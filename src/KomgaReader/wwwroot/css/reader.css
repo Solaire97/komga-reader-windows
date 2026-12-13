@@ -25,6 +25,19 @@ body.reading #app { visibility: hidden; }
 .reader[data-dir="rtl"].anim .r-spread.turn-prev { animation-name: r-turn-next; }
 @keyframes r-turn-next { from { opacity: .35; transform: translateX(28px); } to { opacity: 1; transform: none; } }
 @keyframes r-turn-prev { from { opacity: .35; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
+
+/* Effetto «libro»: un foglio in 3D che gira attorno alla rilegatura (vedi playBookTurn in reader.js). */
+.r-flip { position: absolute; inset: 0; z-index: 3; overflow: hidden; pointer-events: none; }
+.r-fp { position: absolute; display: block; max-width: none; user-select: none; -webkit-user-drag: none; }
+.r-leaf { position: absolute; transform-style: preserve-3d; will-change: transform; }
+.r-face { position: absolute; inset: 0; overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; box-shadow: 0 0 28px rgba(0,0,0,.5); }
+.r-face.back { transform: rotateY(180deg); }
+.r-flat, .r-mir { position: absolute; inset: 0; }
+.r-mir { transform: scaleX(-1); filter: brightness(.74) saturate(.85); }
+.r-shade { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+.r-leaf[data-hinge="left"] .front .r-shade, .r-leaf[data-hinge="right"] .back .r-shade { background: linear-gradient(90deg, rgba(0,0,0,.05), #000); }
+.r-leaf[data-hinge="right"] .front .r-shade, .r-leaf[data-hinge="left"] .back .r-shade { background: linear-gradient(270deg, rgba(0,0,0,.05), #000); }
+.r-cast { position: absolute; opacity: 0; pointer-events: none; }
 .r-page-error { width: min(420px, 80vw); aspect-ratio: 2/3; display: grid; place-content: center; justify-items: center; gap: 12px; color: var(--text-2); background: rgba(255,255,255,.04); border-radius: 12px; }
 .r-page-error .icon { width: 32px; height: 32px; color: var(--warn); }
 

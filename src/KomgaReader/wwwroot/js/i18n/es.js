@@ -250,7 +250,6 @@ export default {
   'Zoom': 'Zoom',
   'Altro': 'Otros',
   'Clic sui lati per sfogliare': 'Clic en los lados para pasar de página',
-  'Animazione cambio pagina': 'Animación al cambiar de página',
   'Nascondi i controlli automaticamente': 'Ocultar los controles automáticamente',
   'Usa come predefinite': 'Usar como predeterminados',
   'Ripristina': 'Restaurar',
@@ -646,4 +645,9 @@ export default {
   'L\'aggiornamento non è compatibile con questo dispositivo.': 'La actualización no es compatible con este dispositivo.',
   'Spazio insufficiente per installare l\'aggiornamento.': 'Espacio insuficiente para instalar la actualización.',
   'L\'installazione è stata bloccata dal sistema.': 'El sistema bloqueó la instalación.',
+  'Effetto cambio pagina': 'Efecto al pasar de página',
+  'Come si voltano le pagine; «Nessuno» le cambia di colpo': 'Cómo se pasan las páginas; «Ninguno» las cambia al instante',
+  'Nessuno': 'Ninguno',
+  'Scorrimento': 'Deslizar',
+  'Libro': 'Libro',
 };

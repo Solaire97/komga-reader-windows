@@ -563,7 +563,7 @@ export async function settingsView(el, params, ctx) {
       ${row(tr('Sfondo'), '', seg('reader.bg', r.bg, [['black', tr('Nero')], ['gray', tr('Grigio')], ['white', tr('Bianco')], ['theme', tr('Tema')]]))}
       ${row(tr('Copertina da sola'), tr('In doppia pagina mostra la prima pagina da sola'), tog('reader.coverAlone', r.coverAlone))}
       ${row(tr('Zone di clic'), tr('Clic sui lati della pagina per sfogliare'), tog('reader.clickZones', r.clickZones))}
-      ${row(tr('Animazione cambio pagina'), '', tog('reader.pageAnim', r.pageAnim))}
+      ${row(tr('Effetto cambio pagina'), tr('Come si voltano le pagine; «Nessuno» le cambia di colpo'), seg('reader.pageEffect', r.pageEffect, [['none', tr('Nessuno')], ['slide', tr('Scorrimento')], ['book', tr('Libro')]]))}
       ${row(tr('Nascondi automaticamente i controlli'), '', tog('reader.autoHideUi', r.autoHideUi))}
       ${row(tr('Larghezza webtoon'), `<span id="wtw">${r.webtoonWidth}%</span> ${tr('della finestra')}`, `<input type="range" class="range" min="30" max="100" step="5" value="${r.webtoonWidth}" data-range="reader.webtoonWidth">`)}
       ${row(tr('Spazio tra le pagine (webtoon)'), '', tog('reader.webtoonGap', r.webtoonGap))}

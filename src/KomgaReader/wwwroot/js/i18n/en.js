@@ -250,7 +250,6 @@ export default {
   'Zoom': 'Zoom',
   'Altro': 'Other',
   'Clic sui lati per sfogliare': 'Click the sides to turn pages',
-  'Animazione cambio pagina': 'Page turn animation',
   'Nascondi i controlli automaticamente': 'Hide controls automatically',
   'Usa come predefinite': 'Use as defaults',
   'Ripristina': 'Restore',
@@ -646,4 +645,9 @@ export default {
   'L\'aggiornamento non è compatibile con questo dispositivo.': 'The update isn\'t compatible with this device.',
   'Spazio insufficiente per installare l\'aggiornamento.': 'Not enough space to install the update.',
   'L\'installazione è stata bloccata dal sistema.': 'The installation was blocked by the system.',
+  'Effetto cambio pagina': 'Page turn effect',
+  'Come si voltano le pagine; «Nessuno» le cambia di colpo': 'How pages turn; “None” changes them instantly',
+  'Nessuno': 'None',
+  'Scorrimento': 'Slide',
+  'Libro': 'Book',
 };

@@ -45,7 +45,7 @@ const DEFAULTS = {
     webtoonGap: false,
     preload: 4,
     clickZones: true,
-    pageAnim: true,
+    pageEffect: 'book',      // none | slide | book
     autoHideUi: true,
     respectSeriesDirection: true,
   },
@@ -68,6 +68,9 @@ function merge(target, src) {
 export const prefs = structuredClone(DEFAULTS);
 
 export function loadPrefs(ui) {
+  // Prima della 1.6 c'era solo un interruttore: chi aveva tolto l'animazione continua a non averla.
+  if (ui?.reader && ui.reader.pageEffect === undefined && ui.reader.pageAnim === false) ui.reader.pageEffect = 'none';
+  if (ui?.reader) delete ui.reader.pageAnim;
   merge(prefs, ui || {});
   applyAppearance();
 }

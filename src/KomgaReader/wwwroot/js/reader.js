@@ -16,6 +16,55 @@ const SERIES_KEYS = ['mode', 'dir', 'fit', 'coverAlone', 'webtoonWidth', 'webtoo
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
+// ---- Effetto «libro» per il cambio pagina: le pagine si sfogliano in 3D attorno alla rilegatura.
+const pageBox = (im, box) => {
+  const r = im.getBoundingClientRect();
+  return { src: im.currentSrc || im.src, x: r.left - box.left, y: r.top - box.top, w: r.width, h: r.height };
+};
+const unionOf = (list) => {
+  const x = Math.min(...list.map((p) => p.x));
+  const y = Math.min(...list.map((p) => p.y));
+  return { x, y, w: Math.max(...list.map((p) => p.x + p.w)) - x, h: Math.max(...list.map((p) => p.y + p.h)) - y };
+};
+const flipImg = (p) => {
+  const im = document.createElement('img');
+  im.className = 'r-fp';
+  im.alt = '';
+  im.draggable = false;
+  im.src = p.src;
+  im.style.cssText = `left:${p.x}px;top:${p.y}px;width:${p.w}px;height:${p.h}px`;
+  return im;
+};
+// Un foglio con due facce: davanti la pagina che si volta, dietro quella che compare (o la stessa, in controluce).
+function flipLeaf(r, hinge, frontPages, backPages, mirrorBack) {
+  const leaf = document.createElement('div');
+  leaf.className = 'r-leaf';
+  leaf.dataset.hinge = hinge;
+  leaf.style.cssText = `left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px;transform-origin:${hinge} center`;
+  const face = (pages, cls, mirror) => {
+    const f = document.createElement('div');
+    f.className = `r-face ${cls}`;
+    const inner = document.createElement('div');
+    inner.className = mirror ? 'r-mir' : 'r-flat';
+    for (const p of pages) inner.appendChild(flipImg({ ...p, x: p.x - r.x, y: p.y - r.y }));
+    const shade = document.createElement('i');
+    shade.className = 'r-shade';
+    f.append(inner, shade);
+    return f;
+  };
+  const front = face(frontPages, 'front', false);
+  const back = face(backPages, 'back', mirrorBack);
+  leaf.append(front, back);
+  return { leaf, frontShade: front.lastChild, backShade: back.lastChild };
+}
+// Ombra proiettata dal foglio sulla pagina sotto: parte dalla rilegatura e svanisce verso il bordo.
+function flipCast(r, towards) {
+  const el = document.createElement('i');
+  el.className = 'r-cast';
+  el.style.cssText = `left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px;background:linear-gradient(${towards}, rgba(0,0,0,.6), rgba(0,0,0,0) 62%)`;
+  return el;
+}
+
 export class Reader {
   constructor(root, opts) {
     this.root = root;
@@ -222,7 +271,8 @@ export class Reader {
     this.el.dataset.dir = s.dir;
     this.el.dataset.fit = s.fit;
     this.el.dataset.bg = s.bg;
-    this.el.classList.toggle('anim', !!s.pageAnim && prefs.animations);
+    this.el.classList.toggle('anim', s.pageEffect !== 'none' && prefs.animations);
+    this.el.dataset.turn = s.pageEffect;
     this.el.querySelector('.r-mode-ico').innerHTML = icon(MODE_ICON[s.mode]);
     const slider = this.el.querySelector('.r-slider');
     slider.style.direction = s.dir === 'rtl' && s.mode !== 'webtoon' ? 'rtl' : 'ltr';
@@ -295,6 +345,7 @@ export class Reader {
   async show(n, { dir = 0, initial = false, retried = false } = {}) {
     const group = this.groupFor(n);
     const token = ++this.showToken;
+    this.endTurn();
     this.group = group;
     this.page = group[0];
     if (!initial) this.dirty = true;
@@ -313,6 +364,7 @@ export class Reader {
       return;
     }
 
+    const before = dir && !initial ? this.snapshotPages() : null;
     this.spreadEl.innerHTML = group.map((p, i) => (results[i].ok
       ? `<img class="r-page" src="${this.pageUrl(p)}" alt="${tr('Pagina {0}', [p])}" draggable="false">`
       : `<div class="r-page-error">${icon('alert')}<b>${tr('Pagina {0} non disponibile', [p])}</b><button class="btn sm" data-retry="${p}">${tr('Riprova')}</button></div>`)).join('');
@@ -329,8 +381,12 @@ export class Reader {
 
     if (dir && this.el.classList.contains('anim')) {
       this.spreadEl.classList.remove('turn-next', 'turn-prev');
-      void this.spreadEl.offsetWidth;
-      this.spreadEl.classList.add(dir > 0 ? 'turn-next' : 'turn-prev');
+      if (this.settings.pageEffect === 'book') {
+        this.playBookTurn(before, dir);
+      } else {
+        void this.spreadEl.offsetWidth;
+        this.spreadEl.classList.add(dir > 0 ? 'turn-next' : 'turn-prev');
+      }
     }
     this.preload();
     this.scheduleSave();
@@ -347,6 +403,7 @@ export class Reader {
 
   layout() {
     if (!this.book || this.epub) return;
+    this.endTurn();
     if (this.settings.mode === 'webtoon') {
       this.el.style.setProperty('--wtw', `${this.settings.webtoonWidth * this.zoom}`);
       return;
@@ -375,6 +432,103 @@ export class Reader {
       im.style.height = `${Math.floor(h)}px`;
       im.style.width = `${Math.floor(h * ratios[i])}px`;
     });
+  }
+
+  // ==================================================================== Effetto libro
+  stageScrolls() {
+    const s = this.stage;
+    return s.scrollWidth > s.clientWidth + 1 || s.scrollHeight > s.clientHeight + 1;
+  }
+
+  /** Posizione delle pagine visibili, da fotografare prima che vengano sostituite. */
+  snapshotPages() {
+    if (this.settings.pageEffect !== 'book' || !this.el.classList.contains('anim') || this.isWebtoon) return null;
+    if (Math.abs(this.zoom - 1) > 0.001 || this.stageScrolls() || !this.spreadEl) return null;
+    if (this.spreadEl.querySelector('.r-page-error')) return null;
+    const box = this.el.getBoundingClientRect();
+    const pages = [...this.spreadEl.querySelectorAll('.r-page')].map((im) => pageBox(im, box));
+    if (!pages.length || pages.some((p) => p.w < 8 || p.h < 8)) return null;
+    return pages.sort((a, b) => a.x - b.x);
+  }
+
+  /**
+   * Sfoglia come un libro. Con due pagine affiancate (doppia pagina) il foglio è la pagina dal lato
+   * da cui si volta: davanti ha quella che lascia, dietro quella che arriva. Negli altri casi
+   * (pagina singola, copertina, tavola doppia) si volta l'intera pagina attorno alla rilegatura.
+   */
+  playBookTurn(old, dir) {
+    if (!old || this.stageScrolls() || !this.spreadEl) return;
+    const imgs = [...this.spreadEl.querySelectorAll('.r-page')];
+    if (!imgs.length || this.spreadEl.querySelector('.r-page-error')) return;
+    const box = this.el.getBoundingClientRect();
+    const neu = imgs.map((im) => pageBox(im, box)).sort((a, b) => a.x - b.x);
+    const rtl = this.settings.dir === 'rtl';
+    const fwd = dir > 0;
+    const root = document.createElement('div');
+    root.className = 'r-flip';
+    root.style.perspective = `${Math.round(Math.max(box.width * 2.8, 2200))}px`;
+    const stills = (list) => list.forEach((p) => root.appendChild(flipImg(p)));
+    const anims = [];
+    const duration = 640;
+    const easing = 'cubic-bezier(.45, .05, .3, 1)';
+    const fade = (el, keyframes) => anims.push(el.animate(keyframes, { duration, easing, fill: 'both' }));
+    const angle = (hinge) => (hinge === 'left' ? -180 : 180);
+    let leafParts;
+    let a0 = 0;
+    let a1 = 180;       // modulo dell'angolo, da 0 (piatto) a 180 (voltato)
+    let hinge;
+
+    if (old.length === 2 && neu.length === 2) {
+      // Libro vero: la pagina sul lato da cui si volta diventa il foglio.
+      const lf = fwd !== rtl ? 1 : 0;
+      const other = 1 - lf;
+      hinge = lf === 1 ? 'left' : 'right';
+      const lp = old[lf];
+      stills([old[other], neu[lf]]);
+      const castUnder = flipCast(neu[lf], hinge === 'left' ? 'to right' : 'to left');
+      const castOther = flipCast(old[other], hinge === 'left' ? 'to left' : 'to right');
+      root.append(castUnder, castOther);
+      fade(castUnder, [{ opacity: 0 }, { opacity: 1, offset: 0.3 }, { opacity: 0 }]);
+      fade(castOther, [{ opacity: 0 }, { opacity: 0, offset: 0.5 }, { opacity: 1, offset: 0.85 }, { opacity: 0 }]);
+      leafParts = flipLeaf(lp, hinge, [lp], [{ ...neu[other], x: lp.x, y: lp.y, w: lp.w, h: lp.h }], false);
+    } else {
+      hinge = rtl ? 'right' : 'left';
+      const leafPages = fwd ? old : neu;
+      const under = fwd ? neu : old;
+      if (!fwd) { a0 = 180; a1 = 0; }
+      stills(under);
+      const cast = flipCast(unionOf(under), hinge === 'left' ? 'to right' : 'to left');
+      root.append(cast);
+      fade(cast, fwd
+        ? [{ opacity: 0 }, { opacity: 1, offset: 0.3 }, { opacity: 0 }]
+        : [{ opacity: 0 }, { opacity: 1, offset: 0.7 }, { opacity: 0 }]);
+      leafParts = flipLeaf(unionOf(leafPages), hinge, leafPages, leafPages, true);
+    }
+
+    const { leaf, frontShade, backShade } = leafParts;
+    root.appendChild(leaf);
+    const rot = (m) => ({ transform: `rotateY(${m === 0 ? 0 : angle(hinge) * (m / 180)}deg)` });
+    anims.push(leaf.animate([rot(a0), rot(a1)], { duration, easing, fill: 'both' }));
+    const shadeFront = (m) => ({ opacity: 0.85 * (m / 180) });
+    const shadeBack = (m) => ({ opacity: 0.85 * (1 - m / 180) });
+    fade(frontShade, [shadeFront(a0), shadeFront(a1)]);
+    fade(backShade, [shadeBack(a0), shadeBack(a1)]);
+
+    this.spreadEl.style.visibility = 'hidden';
+    this.el.appendChild(root);
+    this.turnEl = root;
+    this.turnAnims = anims;
+    Promise.all(anims.map((a) => a.finished)).then(() => { if (this.turnEl === root) this.endTurn(); }).catch(() => {});
+  }
+
+  /** Chiude subito l'animazione in corso e mostra la pagina vera. */
+  endTurn() {
+    if (!this.turnEl) return;
+    this.turnAnims?.forEach((a) => { try { a.cancel(); } catch { /* già finita */ } });
+    this.turnEl.remove();
+    this.turnEl = null;
+    this.turnAnims = null;
+    if (this.spreadEl) this.spreadEl.style.visibility = '';
   }
 
   // ==================================================================== Webtoon
@@ -728,7 +882,7 @@ export class Reader {
     if (s[key] === value) return;
     const keepPage = this.page;
     s[key] = value;
-    if (key === 'bg' || key === 'pageAnim' || key === 'clickZones' || key === 'autoHideUi') {
+    if (key === 'bg' || key === 'pageEffect' || key === 'clickZones' || key === 'autoHideUi') {
       prefs.reader[key] = value;
       savePrefs();
     } else {
@@ -771,11 +925,11 @@ export class Reader {
       ${tog('webtoonGap', tr('Spazio tra le pagine'))}`}
       ${s.mode === 'double' ? tog('coverAlone', tr('Copertina da sola')) : ''}
       <h4>${tr('Sfondo')}</h4>${seg('bg', [['black', tr('Nero')], ['gray', tr('Grigio')], ['white', tr('Bianco')], ['theme', tr('Tema')]])}
+      ${s.mode !== 'webtoon' ? `<h4>${tr('Effetto cambio pagina')}</h4>${seg('pageEffect', [['none', tr('Nessuno')], ['slide', tr('Scorrimento')], ['book', tr('Libro')]])}` : ''}
       <h4>${tr('Zoom')} <span class="r-val">${Math.round(this.zoom * 100)}%</span></h4>
       <div class="r-zoom"><button class="btn sm" data-z="-1">${icon('zoomOut')}</button><button class="btn sm" data-z="0">${tr('Reimposta')}</button><button class="btn sm" data-z="1">${icon('zoomIn')}</button></div>
       <h4>${tr('Altro')}</h4>
       ${tog('clickZones', tr('Clic sui lati per sfogliare'))}
-      ${tog('pageAnim', tr('Animazione cambio pagina'))}
       ${tog('autoHideUi', tr('Nascondi i controlli automaticamente'))}
       <label class="r-row"><span>${tr('Lettura anonima')}</span><span class="toggle"><input type="checkbox" data-incog ${this.incognito ? 'checked' : ''}><span></span></span></label>
       <div class="r-panel-foot">
