@@ -28,6 +28,7 @@ const DEFAULTS = {
   animations: true,
   autoUpdate: true,          // controlla gli aggiornamenti all'avvio
   skipVersion: '',           // versione che l'utente ha scelto di saltare
+  anonymous: false,          // lettura anonima: niente avanzamento inviato a Komga, per tutti i libri
   seriesView: 'grid',
   libraryFilters: {},
   recentSearches: [],

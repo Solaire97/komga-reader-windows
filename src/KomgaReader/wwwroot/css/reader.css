@@ -149,7 +149,9 @@ body.reading #app { visibility: hidden; }
 }
 @media (max-width: 600px) {
   .r-top { height: calc(56px + env(safe-area-inset-top)); padding: env(safe-area-inset-top) 6px 0; gap: 0; }
-  .r-btn[data-r="prevBook"], .r-btn[data-r="nextBook"], .r-sep, .r-incog { display: none; }
+  .r-btn[data-r="prevBook"], .r-btn[data-r="nextBook"], .r-sep { display: none; }
+  .r-incog { padding: 0 8px; margin-right: 2px; }
+  .r-incog .r-chip-text { display: none; }
   .r-titles b { font-size: 14px; }
   .r-bottom { padding: 30px 8px calc(10px + env(safe-area-inset-bottom)); }
   .r-bar { gap: 6px; padding: 6px; border-radius: 14px; }

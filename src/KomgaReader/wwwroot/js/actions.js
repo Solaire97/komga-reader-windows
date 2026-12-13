@@ -1,6 +1,7 @@
 // Azioni comuni su libri e serie (menu contestuali, segna come letto, lettura rapida).
 import { api } from './api.js';
 import { call } from './host.js';
+import { prefs, savePrefs } from './state.js';
 import { komfEnabled, openIdentifyDialog, autoIdentifySeries, resetSeriesMetadata } from './komf.js';
 import {
   openMenu, toast, toastError, confirmDialog, downloadBook, downloadSeries, seriesTitle, bookTitle, objCache,
@@ -8,6 +9,22 @@ import {
 
 export const go = (hash) => { location.hash = hash; };
 export const refreshView = () => window.dispatchEvent(new CustomEvent('kr:refresh'));
+
+/**
+ * Lettura anonima per tutti i libri: l'avanzamento non viene inviato a Komga (niente pagina salvata, niente
+ * «letto» a fine libro), quindi non cambia nemmeno sull'interfaccia web e sugli altri dispositivi.
+ */
+export function setAnonymous(on) {
+  prefs.anonymous = !!on;
+  savePrefs();
+  window.dispatchEvent(new CustomEvent('kr:anon-changed'));
+  toast({
+    iconName: 'incognito',
+    title: on ? 'Lettura anonima attiva' : 'Lettura anonima disattivata',
+    sub: on ? 'L\'avanzamento non viene salvato su Komga e i libri non vengono segnati come letti.' : 'L\'avanzamento torna a sincronizzarsi con Komga.',
+    timeout: 6000,
+  });
+}
 
 export function readBook(id, { page, rl, incognito } = {}) {
   const q = new URLSearchParams();
@@ -77,7 +94,7 @@ export function openBookMenu(anchor, b, { rl } = {}) {
     { title: bookTitle(b) },
     { icon: 'play', label: inProgress ? `Continua (pagina ${rp.page})` : 'Leggi', onClick: () => readBook(b.id, { rl }) },
     ...(rp ? [{ icon: 'refresh', label: 'Leggi dall\'inizio', onClick: () => readBook(b.id, { page: 1, rl }) }] : []),
-    { icon: 'incognito', label: 'Leggi in incognito', onClick: () => readBook(b.id, { rl, incognito: true }) },
+    ...(prefs.anonymous ? [] : [{ icon: 'incognito', label: 'Leggi in modo anonimo', onClick: () => readBook(b.id, { rl, incognito: true }) }]),
     '-',
     rp?.completed
       ? { icon: 'eyeOff', label: 'Segna come non letto', onClick: () => markBook(b, false) }

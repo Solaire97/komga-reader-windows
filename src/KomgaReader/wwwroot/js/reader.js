@@ -137,7 +137,7 @@ export class Reader {
       const slider = this.el.querySelector('.r-slider');
       slider.max = this.count;
       this.buildStage(start);
-      if (this.incognito) this.hint('Modalità incognito: l\'avanzamento non verrà salvato');
+      if (this.incognito) this.hint('Lettura anonima: l\'avanzamento non verrà salvato su Komga');
     } catch (err) {
       if (token !== this.loadToken) return;
       this.setLoading(false);
@@ -179,7 +179,7 @@ export class Reader {
         <button class="r-btn" data-r="exit" title="Chiudi (Esc)">${icon('back')}</button>
         <div class="r-titles"><b class="r-series"></b><span class="r-book"></span></div>
         <div class="r-grow"></div>
-        <span class="r-chip r-incog" ${this.incognito ? '' : 'hidden'} title="L'avanzamento non viene salvato">${icon('incognito')}Incognito</span>
+        <span class="r-chip r-incog" ${this.incognito ? '' : 'hidden'} title="Lettura anonima: l'avanzamento non viene salvato su Komga">${icon('incognito')}<span class="r-chip-text">Anonima</span></span>
         <button class="r-btn" data-r="prevBook" title="Libro precedente ( [ )" disabled>${icon('skipPrev')}</button>
         <button class="r-btn" data-r="nextBook" title="Libro successivo ( ] )" disabled>${icon('skipNext')}</button>
         <span class="r-sep"></span>
@@ -776,7 +776,7 @@ export class Reader {
       ${tog('clickZones', 'Clic sui lati per sfogliare')}
       ${tog('pageAnim', 'Animazione cambio pagina')}
       ${tog('autoHideUi', 'Nascondi i controlli automaticamente')}
-      <label class="r-row"><span>Modalità incognito</span><span class="toggle"><input type="checkbox" data-incog ${this.incognito ? 'checked' : ''}><span></span></span></label>
+      <label class="r-row"><span>Lettura anonima</span><span class="toggle"><input type="checkbox" data-incog ${this.incognito ? 'checked' : ''}><span></span></span></label>
       <div class="r-panel-foot">
         <button class="btn sm" data-default>${icon('check')}Usa come predefinite</button>
         ${prefs.perSeries[this.book?.seriesId] ? `<button class="btn sm ghost" data-reset>${icon('refresh')}Ripristina</button>` : ''}
@@ -804,7 +804,7 @@ export class Reader {
       this.incognito = e.target.checked;
       this.el.querySelector('.r-incog').hidden = !this.incognito;
       if (!this.incognito) { this.dirty = true; this.scheduleSave(); }
-      this.hint(this.incognito ? 'Incognito attivo' : 'L\'avanzamento verrà salvato');
+      this.hint(this.incognito ? 'Lettura anonima: l\'avanzamento non verrà salvato' : `L'avanzamento verrà salvato su Komga${prefs.anonymous ? ' (solo in questa lettura)' : ''}`);
     });
     panel.querySelector('[data-default]').addEventListener('click', () => {
       for (const k of SERIES_KEYS) prefs.reader[k] = this.settings[k];

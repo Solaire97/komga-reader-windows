@@ -7,7 +7,7 @@ import {
   seriesCard, bookCard, collectionCard, readlistCard, shelf, skeletonCards, emptyState, loader, errorState, toast, toastError,
   infiniteList, downloadBook, downloadSeries, confirmDialog, objCache, openReorderLibraries,
 } from './ui.js';
-import { readBook, readSeries, markBook, markSeries, pickBookToRead, openBookMenu, openSeriesMenu, go } from './actions.js';
+import { readBook, readSeries, markBook, markSeries, pickBookToRead, openBookMenu, openSeriesMenu, go, setAnonymous } from './actions.js';
 import { komfSettingsCard, bindKomfSettings } from './komf.js';
 import { updateSettingsCard, bindUpdateSettings, bindLoginUpdate, RELEASES_URL } from './update.js';
 
@@ -553,6 +553,7 @@ export async function settingsView(el, params, ctx) {
 
     <div class="set-card">
       <h3>${icon('book')}Lettore — impostazioni predefinite</h3>
+      ${row('Lettura anonima', 'Non salva su Komga l\'avanzamento e non segna i libri come letti, per tutti i libri finché resta attiva. Per un solo libro: menu ⋯ del libro → «Leggi in modo anonimo».', `<label class="toggle"><input type="checkbox" id="anon-tog" ${prefs.anonymous ? 'checked' : ''}><span></span></label>`)}
       ${row('Modalità di lettura', 'Le modifiche fatte durante la lettura valgono solo per quella serie', seg('reader.mode', r.mode, [['single', 'Singola', 'file'], ['double', 'Doppia', 'columns'], ['webtoon', 'Webtoon', 'scroll']]))}
       ${row('Direzione di lettura', 'Destra → sinistra per i manga', seg('reader.dir', r.dir, [['ltr', 'Sinistra → destra'], ['rtl', 'Destra → sinistra']]))}
       ${row('Rispetta la direzione della serie', 'Usa la direzione indicata nei metadati di Komga (manga, webtoon…)', tog('reader.respectSeriesDirection', r.respectSeriesDirection))}
@@ -627,6 +628,13 @@ export async function settingsView(el, params, ctx) {
     setPath(segEl.dataset.seg, b.dataset.v);
   }));
   el.querySelectorAll('[data-tog]').forEach((t) => t.addEventListener('change', () => setPath(t.dataset.tog, t.checked)));
+  const anonTog = el.querySelector('#anon-tog');
+  anonTog.addEventListener('change', () => setAnonymous(anonTog.checked));
+  const syncAnon = () => {
+    if (!anonTog.isConnected) { window.removeEventListener('kr:anon-changed', syncAnon); return; }
+    anonTog.checked = prefs.anonymous;
+  };
+  window.addEventListener('kr:anon-changed', syncAnon);
   el.querySelectorAll('[data-range]').forEach((t) => t.addEventListener('input', () => {
     setPath(t.dataset.range, +t.value);
     el.querySelector('#wtw').textContent = `${prefs.reader.webtoonWidth}%`;

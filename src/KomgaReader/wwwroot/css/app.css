@@ -410,6 +410,9 @@ a.chip:hover, button.chip:hover { background: rgba(255,255,255,.1); color: var(-
 .feature .icon { color: var(--accent); margin-top: 2px; }
 .feature b { color: var(--text); display: block; font-size: 14px; }
 .login-form { padding: 40px; }
+.anon-chip { height: 34px; padding: 0 12px; gap: 6px; cursor: pointer; font-size: 13px; font-weight: 600; flex: none; }
+.anon-chip .icon { width: 16px; height: 16px; color: var(--accent); }
+.anon-chip[hidden] { display: none; }
 .login-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 22px; padding-top: 14px; border-top: 1px solid var(--line); color: var(--text-3); font-size: 12.5px; }
 .link-btn { display: inline-flex; align-items: center; gap: 5px; padding: 2px 0; border: 0; background: none; color: var(--text-2); font: inherit; cursor: pointer; }
 .link-btn:hover:not(:disabled) { color: var(--accent); }
@@ -696,4 +699,6 @@ a.chip:hover, button.chip:hover { background: rgba(255,255,255,.1); color: var(-
   .update-modal [data-a="later"], .update-modal [data-a="go"] { flex: 1; }
   .upd-actions { justify-content: flex-start; }
   .login-card { border-radius: 20px; }
+  .anon-chip { padding: 0 9px; }
+  .anon-chip span { display: none; }
 }

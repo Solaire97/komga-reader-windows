@@ -3,7 +3,7 @@ import { api, img, setUnauthorizedHandler, setLibraryScope } from './api.js';
 import { call, on, isNative } from './host.js';
 import { state, prefs, loadPrefs, pinnedLibraries, unpinnedLibraries, isLibraryPinned, setLibraryPinned, libraryScope, loadLibrarySettings } from './state.js';
 import { esc, icon, errorState, openMenu, closeMenu, toastError, toast, seriesTitle, bookTitle, openReorderLibraries, libColor } from './ui.js';
-import { go } from './actions.js';
+import { go, setAnonymous } from './actions.js';
 import {
   homeView, libraryView, seriesView, bookView, collectionsView, collectionView, readlistsView, readlistView,
   searchView, settingsView, renderLogin,
@@ -132,13 +132,18 @@ function openReader(bookId, query) {
     bookId,
     startPage: query.get('page') ? +query.get('page') : null,
     readlistId: query.get('rl') || null,
-    incognito: query.get('incognito') === '1',
+    incognito: query.get('incognito') === '1' || prefs.anonymous,
     onExit: () => {
       if (stack.length >= 2) history.back();
       else go(reader?.book ? `#/series/${reader.book.seriesId}` : '#/');
     },
     onBookChange: (id, rl) => {
-      const key = `#/read/${id}${rl ? `?rl=${rl}` : ''}`;
+      // Il volume successivo resta in lettura anonima se lo era il precedente.
+      const q = new URLSearchParams();
+      if (rl) q.set('rl', rl);
+      if (reader?.incognito) q.set('incognito', '1');
+      const qs = q.toString();
+      const key = `#/read/${id}${qs ? `?${qs}` : ''}`;
       history.replaceState(null, '', key);
       if (stack.length) stack[stack.length - 1] = key;
     },
@@ -242,6 +247,7 @@ function renderSidebar() {
       ...(updatesSupported() ? [updateAvailable()
         ? { icon: 'upgrade', label: `Aggiorna alla versione ${latestVersion()}`, onClick: openUpdateDialog }
         : { icon: 'upgrade', label: 'Controlla aggiornamenti', onClick: () => checkForUpdates() }] : []),
+      { icon: 'incognito', label: prefs.anonymous ? 'Disattiva lettura anonima' : 'Attiva lettura anonima', onClick: () => setAnonymous(!prefs.anonymous) },
       { icon: 'external', label: 'Apri Komga nel browser', onClick: () => call('openServer') },
       { icon: 'refresh', label: 'Ricarica librerie', onClick: reloadLibraries },
       '-',
@@ -284,13 +290,23 @@ function renderTopbar() {
       <div class="search-pop" id="search-pop" hidden></div>
     </div>
     <div class="topbar-spacer"></div>
+    <button class="chip accent anon-chip" id="anon-chip" title="Lettura anonima attiva: l'avanzamento non viene salvato su Komga. Clic per disattivarla." hidden>${icon('incognito')}<span>Lettura anonima</span></button>
     <button class="icon-btn" id="refresh-btn" title="Aggiorna (F5)">${icon('refresh')}</button>`;
   $('menu-btn').addEventListener('click', () => setDrawer(!document.body.classList.contains('drawer-open')));
   $('nav-back').addEventListener('click', goBack);
   $('nav-fwd').addEventListener('click', () => history.forward());
   $('refresh-btn').addEventListener('click', () => route({ keepScroll: true }));
+  $('anon-chip').addEventListener('click', () => setAnonymous(false));
+  markAnonymous();
   setupSearch();
 }
+
+// Segnale nella barra in alto finché la lettura anonima è attiva.
+function markAnonymous() {
+  const chip = $('anon-chip');
+  if (chip) chip.hidden = !prefs.anonymous;
+}
+window.addEventListener('kr:anon-changed', markAnonymous);
 
 async function reloadLibraries() {
   try {

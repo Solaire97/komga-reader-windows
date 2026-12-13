@@ -133,8 +133,8 @@ export class EpubReader {
 
   async finish() {
     this.progression = 1;
-    this.saveLocal();
     if (!this.r.incognito) {
+      this.saveLocal();
       try { await api.markBookRead(this.book.id); } catch { /* ignorato */ }
     }
     await this.r.fetchNeighbors();
