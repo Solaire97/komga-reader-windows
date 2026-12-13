@@ -17,11 +17,11 @@ The WebView2 engine they use already ships with Windows 11 and recent Windows 10
 
 - **Debian 12 or later, Ubuntu 24.04 or later** and derivatives: `komga-reader_<version>_amd64.deb`
   ```sh
-  sudo apt install ./komga-reader_1.5.0_amd64.deb
+  sudo apt install ./komga-reader_1.5.1_amd64.deb
   ```
 - **Arch Linux** and derivatives: `komga-reader-<version>-1-x86_64.pkg.tar.zst`
   ```sh
-  sudo pacman -U komga-reader-1.5.0-1-x86_64.pkg.tar.zst
+  sudo pacman -U komga-reader-1.5.1-1-x86_64.pkg.tar.zst
   ```
 
 The package installs what it needs (GTK 4 and WebKitGTK); .NET is built into the app.
