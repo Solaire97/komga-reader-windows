@@ -17,11 +17,11 @@ The WebView2 engine they use already ships with Windows 11 and recent Windows 10
 
 - **Debian 12 or later, Ubuntu 24.04 or later** and derivatives: `komga-reader_<version>_amd64.deb`
   ```sh
-  sudo apt install ./komga-reader_1.5.1_amd64.deb
+  sudo apt install ./komga-reader_1.6.0_amd64.deb
   ```
 - **Arch Linux** and derivatives: `komga-reader-<version>-1-x86_64.pkg.tar.zst`
   ```sh
-  sudo pacman -U komga-reader-1.5.1-1-x86_64.pkg.tar.zst
+  sudo pacman -U komga-reader-1.6.0-1-x86_64.pkg.tar.zst
   ```
 
 The package installs what it needs (GTK 4 and WebKitGTK); .NET is built into the app.
@@ -149,7 +149,7 @@ The result is in `dist\linux`: `komga-reader_<version>_amd64.deb`, `komga-reader
 
 ### Publishing a release
 
-Create a GitHub release whose tag is the version (for example `v1.5.1`, matching `<Version>` in `KomgaReader.csproj` and `KomgaReader.Linux.csproj`, and `versionName` in `android/app/build.gradle`, with `versionCode` increased) and attach files named exactly `KomgaReader-Setup.exe`, `KomgaReader.exe`, `KomgaReader.apk`, `komga-reader_<version>_amd64.deb` and `komga-reader-<version>-1-x86_64.pkg.tar.zst`. The apps pick up the release marked *Latest*; pre-releases and drafts are ignored.
+Create a GitHub release whose tag is the version (for example `v1.6.0`, matching `<Version>` in `KomgaReader.csproj` and `KomgaReader.Linux.csproj`, and `versionName` in `android/app/build.gradle`, with `versionCode` increased) and attach files named exactly `KomgaReader-Setup.exe`, `KomgaReader.exe`, `KomgaReader.apk`, `komga-reader_<version>_amd64.deb` and `komga-reader-<version>-1-x86_64.pkg.tar.zst`. The apps pick up the release marked *Latest*; pre-releases and drafts are ignored.
 
 ### Android
 
