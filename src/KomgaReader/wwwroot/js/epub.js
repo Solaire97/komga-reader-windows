@@ -1,4 +1,5 @@
 // Lettore per EPUB testuali (romanzi, light novel) basato sul manifest WebPub di Komga.
+import { tr } from './i18n.js';
 import { api } from './api.js';
 import { call, hostFetch, platform } from './host.js';
 import { prefs, savePrefs } from './state.js';
@@ -30,7 +31,7 @@ const norm = (h) => { try { return decodeURIComponent(localPath(h).split('#')[0]
 
 function flattenToc(items, depth = 0, out = []) {
   for (const it of items || []) {
-    out.push({ title: it.title || 'Senza titolo', href: it.href, depth });
+    out.push({ title: it.title || tr('Senza titolo'), href: it.href, depth });
     if (it.children?.length) flattenToc(it.children, depth + 1, out);
   }
   return out;
@@ -47,13 +48,13 @@ export class EpubReader {
 
   async open() {
     const r = this.r;
-    r.stage.innerHTML = '<iframe class="r-epub" sandbox="allow-same-origin" title="Contenuto del libro"></iframe>';
+    r.stage.innerHTML = `<iframe class="r-epub" sandbox="allow-same-origin" title="${tr('Contenuto del libro')}"></iframe>`;
     this.frame = r.stage.firstElementChild;
     this.frame.addEventListener('load', () => this.onFrameLoad());
 
     const manifest = await this.fetchManifest();
     this.order = (manifest.readingOrder || []).map((l) => ({ href: l.href, path: localPath(l.href), key: norm(l.href), type: l.type || 'application/xhtml+xml' }));
-    if (!this.order.length) throw new Error('Il file EPUB non contiene capitoli leggibili.');
+    if (!this.order.length) throw new Error(tr('Il file EPUB non contiene capitoli leggibili.'));
     this.toc = flattenToc(manifest.toc);
     for (const t of this.toc) {
       const ch = this.order.find((o) => o.key === norm(t.href));
@@ -80,7 +81,7 @@ export class EpubReader {
       const res = await hostFetch(`/api/v1/books/${this.book.id}${suffix}`, { headers });
       if (res.ok) return res.json();
     }
-    throw new Error('Impossibile leggere la struttura dell\'EPUB dal server.');
+    throw new Error(tr('Impossibile leggere la struttura dell\'EPUB dal server.'));
   }
 
   async fetchRemote() {
@@ -128,7 +129,7 @@ export class EpubReader {
     if (!w) return;
     if (w.scrollY > 2) w.scrollBy({ top: -w.innerHeight * 0.9, behavior: 'smooth' });
     else if (this.index > 0) this.goChapter(this.index - 1, 1);
-    else this.r.hint('Sei all\'inizio del libro');
+    else this.r.hint(tr('Sei all\'inizio del libro'));
   }
 
   async finish() {
@@ -152,8 +153,8 @@ export class EpubReader {
     const nextBox = doc.createElement('div');
     nextBox.className = 'kr-next';
     nextBox.innerHTML = this.index < this.order.length - 1
-      ? '<button type="button">Capitolo successivo →</button>'
-      : '<button type="button">Fine del libro ✓</button>';
+      ? `<button type="button">${tr('Capitolo successivo →')}</button>`
+      : `<button type="button">${tr('Fine del libro ✓')}</button>`;
     nextBox.querySelector('button').addEventListener('click', () => (this.index < this.order.length - 1 ? this.goChapter(this.index + 1) : this.finish()));
     (doc.body || doc.documentElement).appendChild(nextBox);
 
@@ -290,7 +291,7 @@ export class EpubReader {
     prefs.epub.fontSize = clamp(Math.round(size), 70, 220);
     savePrefs();
     this.keepPosition(() => this.applyStyle());
-    this.r.hint(`Testo ${prefs.epub.fontSize}%`);
+    this.r.hint(tr('Testo {0}%', [prefs.epub.fontSize]));
   }
 
   keepPosition(fn) {
@@ -304,14 +305,14 @@ export class EpubReader {
     const p = prefs.epub;
     const seg = (key, opts) => `<div class="segmented" data-ekey="${key}">${opts.map(([v, l]) => `<button data-v="${v}" class="${String(p[key]) === String(v) ? 'on' : ''}">${l}</button>`).join('')}</div>`;
     panel.innerHTML = `
-      <div class="r-panel-head"><b>Lettura EPUB</b><button class="r-btn sm" data-r="settings">${icon('close')}</button></div>
-      <h4>Tema</h4>${seg('theme', Object.entries(THEMES).map(([k, v]) => [k, v[2]]))}
-      <h4>Carattere</h4>${seg('font', Object.entries(FONTS).map(([k, v]) => [k, v[1]]))}
-      <h4>Dimensione testo <span class="r-val">${p.fontSize}%</span></h4><input type="range" class="range" style="width:100%" min="70" max="220" step="2" value="${p.fontSize}" data-erange="fontSize">
-      <h4>Larghezza colonna <span class="r-val">${p.width}</span></h4><input type="range" class="range" style="width:100%" min="28" max="90" step="2" value="${p.width}" data-erange="width">
-      <h4>Interlinea <span class="r-val">${p.lineHeight}</span></h4><input type="range" class="range" style="width:100%" min="1.2" max="2.4" step="0.1" value="${p.lineHeight}" data-erange="lineHeight">
-      ${this.toc?.length ? `<h4>Indice</h4><div class="r-toc">${this.toc.map((t, i) => `<button data-toc="${i}" style="padding-left:${12 + t.depth * 14}px" class="${norm(t.href) === this.order[this.index]?.key ? 'on' : ''}">${esc(t.title)}</button>`).join('')}</div>` : ''}
-      <small class="r-note">Usa ← → o Spazio per scorrere, + e − per la dimensione del testo.</small>`;
+      <div class="r-panel-head"><b>${tr('Lettura EPUB')}</b><button class="r-btn sm" data-r="settings">${icon('close')}</button></div>
+      <h4>${tr('Tema')}</h4>${seg('theme', Object.entries(THEMES).map(([k, v]) => [k, tr(v[2])]))}
+      <h4>${tr('Carattere')}</h4>${seg('font', Object.entries(FONTS).map(([k, v]) => [k, v[1]]))}
+      <h4>${tr('Dimensione testo')} <span class="r-val">${p.fontSize}%</span></h4><input type="range" class="range" style="width:100%" min="70" max="220" step="2" value="${p.fontSize}" data-erange="fontSize">
+      <h4>${tr('Larghezza colonna')} <span class="r-val">${p.width}</span></h4><input type="range" class="range" style="width:100%" min="28" max="90" step="2" value="${p.width}" data-erange="width">
+      <h4>${tr('Interlinea')} <span class="r-val">${p.lineHeight}</span></h4><input type="range" class="range" style="width:100%" min="1.2" max="2.4" step="0.1" value="${p.lineHeight}" data-erange="lineHeight">
+      ${this.toc?.length ? `<h4>${tr('Indice')}</h4><div class="r-toc">${this.toc.map((t, i) => `<button data-toc="${i}" style="padding-left:${12 + t.depth * 14}px" class="${norm(t.href) === this.order[this.index]?.key ? 'on' : ''}">${esc(t.title)}</button>`).join('')}</div>` : ''}
+      <small class="r-note">${tr('Usa ← → o Spazio per scorrere, + e − per la dimensione del testo.')}</small>`;
     panel.querySelectorAll('[data-ekey]').forEach((g) => g.addEventListener('click', (e) => {
       const b = e.target.closest('[data-v]');
       if (!b) return;

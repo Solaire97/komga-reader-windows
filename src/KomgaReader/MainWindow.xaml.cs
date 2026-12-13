@@ -94,7 +94,10 @@ public partial class MainWindow : Window, IHostPlatform
         catch (WebView2RuntimeNotFoundException)
         {
             var answer = MessageBox.Show(
-                "Per funzionare, Komga Reader richiede Microsoft Edge WebView2 Runtime, che non risulta installato.\n\nVuoi aprire la pagina di download?",
+                Loc.Pick(
+                    "Per funzionare, Komga Reader richiede Microsoft Edge WebView2 Runtime, che non risulta installato.\n\nVuoi aprire la pagina di download?",
+                    "Komga Reader needs the Microsoft Edge WebView2 Runtime, which doesn't seem to be installed.\n\nOpen the download page?",
+                    "Komga Reader necesita Microsoft Edge WebView2 Runtime, que no parece estar instalado.\n\n¿Abrir la página de descarga?"),
                 "Komga Reader", MessageBoxButton.YesNo, MessageBoxImage.Warning);
             if (answer == MessageBoxResult.Yes) OpenExternal("https://go.microsoft.com/fwlink/p/?LinkId=2124703");
             _allowClose = true;
@@ -103,7 +106,7 @@ public partial class MainWindow : Window, IHostPlatform
         catch (Exception ex)
         {
             Log.Error("Inizializzazione WebView2 fallita", ex);
-            MessageBox.Show("Impossibile avviare il motore di visualizzazione:\n" + ex.Message, "Komga Reader",
+            MessageBox.Show(Loc.Pick("Impossibile avviare il motore di visualizzazione:", "Couldn't start the display engine:", "No se pudo iniciar el motor de visualización:") + "\n" + ex.Message, "Komga Reader",
                 MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }

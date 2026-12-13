@@ -420,6 +420,7 @@ a.chip:hover, button.chip:hover { background: rgba(255,255,255,.1); color: var(-
 .link-btn:disabled { cursor: default; opacity: .75; }
 .link-btn .icon { width: 14px; height: 14px; }
 .link-btn .spinner { width: 12px; height: 12px; border-width: 2px; }
+.login-foot .select { margin-left: auto; height: 28px; padding: 0 28px 0 10px; font-size: 12px; background-position: right 8px center; background-size: 13px; }
 .login-form h2 { font-size: 22px; margin-bottom: 4px; }
 .login-form .sub { color: var(--text-2); margin-bottom: 24px; }
 .field { display: grid; gap: 7px; margin-bottom: 16px; }

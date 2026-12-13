@@ -1,5 +1,6 @@
 // Lettore di fumetti: pagina singola, doppia pagina, webtoon; LTR/RTL; zoom; miniature;
 // sincronizzazione dell'avanzamento con Komga.
+import { tr, labels } from './i18n.js';
 import { api, img } from './api.js';
 import { call } from './host.js';
 import { prefs, savePrefs } from './state.js';
@@ -8,9 +9,9 @@ import { EpubReader } from './epub.js';
 
 const MODES = ['single', 'double', 'webtoon'];
 const FITS = ['screen', 'width', 'height', 'original'];
-const MODE_LABEL = { single: 'Pagina singola', double: 'Doppia pagina', webtoon: 'Webtoon · scorrimento continuo' };
+const MODE_LABEL = labels({ single: 'Pagina singola', double: 'Doppia pagina', webtoon: 'Webtoon · scorrimento continuo' });
 const MODE_ICON = { single: 'file', double: 'columns', webtoon: 'scroll' };
-const FIT_LABEL = { screen: 'Adatta allo schermo', width: 'Adatta alla larghezza', height: 'Adatta all\'altezza', original: 'Dimensione originale' };
+const FIT_LABEL = labels({ screen: 'Adatta allo schermo', width: 'Adatta alla larghezza', height: 'Adatta all\'altezza', original: 'Dimensione originale' });
 const SERIES_KEYS = ['mode', 'dir', 'fit', 'coverAlone', 'webtoonWidth', 'webtoonGap'];
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -105,10 +106,10 @@ export class Reader {
 
       if (book.media?.status !== 'READY') {
         this.setLoading(false);
-        this.showMessage('alert', 'Libro non leggibile', book.media?.status === 'UNSUPPORTED'
-          ? 'Komga non supporta il formato di questo file.'
-          : book.media?.status === 'ERROR' ? `Komga non è riuscito ad analizzare il file. ${book.media?.comment || ''}`
-            : 'Il libro non è ancora stato analizzato dal server. Riprova tra poco.');
+        this.showMessage('alert', tr('Libro non leggibile'), book.media?.status === 'UNSUPPORTED'
+          ? tr('Komga non supporta il formato di questo file.')
+          : book.media?.status === 'ERROR' ? tr('Komga non è riuscito ad analizzare il file. {0}', [book.media?.comment || ''])
+            : tr('Il libro non è ancora stato analizzato dal server. Riprova tra poco.'));
         return;
       }
 
@@ -122,7 +123,7 @@ export class Reader {
 
       this.pages = [...pages].sort((a, b) => a.number - b.number);
       this.count = this.pages.length;
-      if (!this.count) throw new Error('Il libro non contiene pagine.');
+      if (!this.count) throw new Error(tr('Il libro non contiene pagine.'));
       for (const p of this.pages) if (p.width && p.height) this.dims.set(p.number, { w: p.width, h: p.height });
 
       this.settings = this.computeSettings();
@@ -137,11 +138,11 @@ export class Reader {
       const slider = this.el.querySelector('.r-slider');
       slider.max = this.count;
       this.buildStage(start);
-      if (this.incognito) this.hint('Lettura anonima: l\'avanzamento non verrà salvato su Komga');
+      if (this.incognito) this.hint(tr('Lettura anonima: l\'avanzamento non verrà salvato su Komga'));
     } catch (err) {
       if (token !== this.loadToken) return;
       this.setLoading(false);
-      this.showMessage('alert', 'Impossibile aprire il libro', err.message || String(err));
+      this.showMessage('alert', tr('Impossibile aprire il libro'), err.message || String(err));
     }
   }
 
@@ -176,27 +177,27 @@ export class Reader {
       <div class="r-stage"></div>
       <div class="r-loading"><div class="spinner"></div></div>
       <header class="r-top r-ui">
-        <button class="r-btn" data-r="exit" title="Chiudi (Esc)">${icon('back')}</button>
+        <button class="r-btn" data-r="exit" title="${tr('Chiudi (Esc)')}">${icon('back')}</button>
         <div class="r-titles"><b class="r-series"></b><span class="r-book"></span></div>
         <div class="r-grow"></div>
-        <span class="r-chip r-incog" ${this.incognito ? '' : 'hidden'} title="Lettura anonima: l'avanzamento non viene salvato su Komga">${icon('incognito')}<span class="r-chip-text">Anonima</span></span>
-        <button class="r-btn" data-r="prevBook" title="Libro precedente ( [ )" disabled>${icon('skipPrev')}</button>
-        <button class="r-btn" data-r="nextBook" title="Libro successivo ( ] )" disabled>${icon('skipNext')}</button>
+        <span class="r-chip r-incog" ${this.incognito ? '' : 'hidden'} title="${tr('Lettura anonima: l\'avanzamento non viene salvato su Komga')}">${icon('incognito')}<span class="r-chip-text">${tr('Anonima')}</span></span>
+        <button class="r-btn" data-r="prevBook" title="${tr('Libro precedente ( [ )')}" disabled>${icon('skipPrev')}</button>
+        <button class="r-btn" data-r="nextBook" title="${tr('Libro successivo ( ] )')}" disabled>${icon('skipNext')}</button>
         <span class="r-sep"></span>
-        <button class="r-btn r-comic" data-r="cycleMode" title="Modalità di lettura (D)"><span class="r-mode-ico">${icon('file')}</span></button>
-        <button class="r-btn r-comic" data-r="thumbs" title="Miniature (T)">${icon('grid')}</button>
-        <button class="r-btn" data-r="settings" title="Impostazioni di lettura">${icon('settings')}</button>
-        <button class="r-btn" data-r="help" title="Scorciatoie (?)">${icon('keyboard')}</button>
-        <button class="r-btn" data-r="fullscreen" title="Schermo intero (F)"><span class="r-fs-ico">${icon('maximize')}</span></button>
+        <button class="r-btn r-comic" data-r="cycleMode" title="${tr('Modalità di lettura (D)')}"><span class="r-mode-ico">${icon('file')}</span></button>
+        <button class="r-btn r-comic" data-r="thumbs" title="${tr('Miniature (T)')}">${icon('grid')}</button>
+        <button class="r-btn" data-r="settings" title="${tr('Impostazioni di lettura')}">${icon('settings')}</button>
+        <button class="r-btn" data-r="help" title="${tr('Scorciatoie (?)')}">${icon('keyboard')}</button>
+        <button class="r-btn" data-r="fullscreen" title="${tr('Schermo intero (F)')}"><span class="r-fs-ico">${icon('maximize')}</span></button>
       </header>
       <footer class="r-bottom r-ui">
         <div class="r-thumbs" hidden></div>
         <div class="r-bar">
-          <button class="r-btn sm" data-r="left" title="Pagina a sinistra">${icon('left')}</button>
+          <button class="r-btn sm" data-r="left" title="${tr('Pagina a sinistra')}">${icon('left')}</button>
           <span class="r-pagelabel">1</span>
           <input type="range" class="r-slider" min="1" max="1" value="1" step="1">
           <span class="r-total">1</span>
-          <button class="r-btn sm" data-r="right" title="Pagina a destra">${icon('right')}</button>
+          <button class="r-btn sm" data-r="right" title="${tr('Pagina a destra')}">${icon('right')}</button>
         </div>
       </footer>
       <aside class="r-panel" hidden></aside>
@@ -313,8 +314,8 @@ export class Reader {
     }
 
     this.spreadEl.innerHTML = group.map((p, i) => (results[i].ok
-      ? `<img class="r-page" src="${this.pageUrl(p)}" alt="Pagina ${p}" draggable="false">`
-      : `<div class="r-page-error">${icon('alert')}<b>Pagina ${p} non disponibile</b><button class="btn sm" data-retry="${p}">Riprova</button></div>`)).join('');
+      ? `<img class="r-page" src="${this.pageUrl(p)}" alt="${tr('Pagina {0}', [p])}" draggable="false">`
+      : `<div class="r-page-error">${icon('alert')}<b>${tr('Pagina {0} non disponibile', [p])}</b><button class="btn sm" data-retry="${p}">${tr('Riprova')}</button></div>`)).join('');
     this.spreadEl.querySelectorAll('[data-retry]').forEach((b) => b.addEventListener('click', (e) => {
       e.stopPropagation();
       this.decoded.delete(+b.dataset.retry);
@@ -421,10 +422,10 @@ export class Reader {
     if (!end) return;
     const n = this.neighbors?.next;
     end.innerHTML = `
-      <div class="eyebrow">Fine di ${esc(bookTitle(this.book))}</div>
-      ${n ? `<button class="btn primary lg" data-wt-next>${icon('skipNext')}Continua con ${esc(n.metadata?.number && !n.oneshot ? `#${n.metadata.number} · ` : '')}${esc(bookTitle(n))}</button>`
-        : `<p>${this.neighbors ? 'Hai raggiunto la fine della serie.' : ''}</p>`}
-      <button class="btn" data-wt-exit>${icon('back')}Torna indietro</button>`;
+      <div class="eyebrow">${tr('Fine di {0}', [esc(bookTitle(this.book))])}</div>
+      ${n ? `<button class="btn primary lg" data-wt-next>${icon('skipNext')}${tr('Continua con')} ${esc(n.metadata?.number && !n.oneshot ? `#${n.metadata.number} · ` : '')}${esc(bookTitle(n))}</button>`
+        : `<p>${this.neighbors ? tr('Hai raggiunto la fine della serie.') : ''}</p>`}
+      <button class="btn" data-wt-exit>${icon('back')}${tr('Torna indietro')}</button>`;
     end.querySelector('[data-wt-next]')?.addEventListener('click', () => this.openNeighbor('next'));
     end.querySelector('[data-wt-exit]').addEventListener('click', () => this.requestExit());
   }
@@ -520,8 +521,8 @@ export class Reader {
       this.neighbors = { next, prev };
       this.el.querySelector('[data-r="nextBook"]').disabled = !next;
       this.el.querySelector('[data-r="prevBook"]').disabled = !prev;
-      if (next) this.el.querySelector('[data-r="nextBook"]').title = `Libro successivo: ${bookTitle(next)} ( ] )`;
-      if (prev) this.el.querySelector('[data-r="prevBook"]').title = `Libro precedente: ${bookTitle(prev)} ( [ )`;
+      if (next) this.el.querySelector('[data-r="nextBook"]').title = tr('Libro successivo: {0} ( ] )', [bookTitle(next)]);
+      if (prev) this.el.querySelector('[data-r="prevBook"]').title = tr('Libro precedente: {0} ( [ )', [bookTitle(prev)]);
       if (this.isWebtoon) this.renderWebtoonEnd();
       if (this.overlayKind) this.showBoundary(this.overlayKind);
       return this.neighbors;
@@ -533,7 +534,7 @@ export class Reader {
   async openNeighbor(which) {
     const n = (await this.fetchNeighbors())?.[which];
     if (!n) {
-      this.hint(which === 'next' ? 'Non ci sono altri libri' : 'Questo è il primo libro');
+      this.hint(which === 'next' ? tr('Non ci sono altri libri') : tr('Questo è il primo libro'));
       return;
     }
     await this.flush().catch(() => {});
@@ -553,21 +554,21 @@ export class Reader {
     const card = (b) => `
       <div class="r-next" data-open="${kind === 'end' ? 'next' : 'prev'}">
         <img src="${img.book(b)}" alt="">
-        <div><small>${kind === 'end' ? 'Prossimo' : 'Precedente'}</small><b>${esc(bookTitle(b))}</b><span>${esc(b.seriesTitle || '')}${b.metadata?.number && !b.oneshot ? ` · #${esc(b.metadata.number)}` : ''} · ${plural(b.media?.pagesCount || 0, 'pagina', 'pagine')}</span></div>
+        <div><small>${kind === 'end' ? tr('Prossimo') : tr('Precedente')}</small><b>${esc(bookTitle(b))}</b><span>${esc(b.seriesTitle || '')}${b.metadata?.number && !b.oneshot ? ` · #${esc(b.metadata.number)}` : ''} · ${plural(b.media?.pagesCount || 0, 'pagina', 'pagine')}</span></div>
         ${icon('right')}
       </div>`;
     ov.innerHTML = `
       <div class="r-end-card">
         ${kind === 'end'
-          ? `<div class="r-end-ico">${icon('check')}</div><h3>Hai finito ${esc(bookTitle(this.book))}</h3><p>${n ? 'Pronto per il prossimo?' : (this.neighbors ? (this.readlistId ? 'Hai completato la lista di lettura!' : 'Hai raggiunto la fine della serie!') : 'Cerco il libro successivo…')}</p>`
-          : `<div class="r-end-ico muted">${icon('book')}</div><h3>Sei alla prima pagina</h3><p>${n ? 'Vuoi aprire il libro precedente?' : ''}</p>`}
+          ? `<div class="r-end-ico">${icon('check')}</div><h3>${tr('Hai finito {0}', [esc(bookTitle(this.book))])}</h3><p>${n ? tr('Pronto per il prossimo?') : (this.neighbors ? (this.readlistId ? tr('Hai completato la lista di lettura!') : tr('Hai raggiunto la fine della serie!')) : tr('Cerco il libro successivo…'))}</p>`
+          : `<div class="r-end-ico muted">${icon('book')}</div><h3>${tr('Sei alla prima pagina')}</h3><p>${n ? tr('Vuoi aprire il libro precedente?') : ''}</p>`}
         ${n ? card(n) : ''}
         <div class="r-end-actions">
-          ${n ? `<button class="btn primary lg" data-open="${kind === 'end' ? 'next' : 'prev'}">${icon(kind === 'end' ? 'skipNext' : 'skipPrev')}${kind === 'end' ? 'Leggi il prossimo' : 'Apri il precedente'}</button>` : ''}
-          <button class="btn lg" data-ov="stay">Resta qui</button>
-          <button class="btn lg ghost" data-ov="exit">${icon('back')}Esci</button>
+          ${n ? `<button class="btn primary lg" data-open="${kind === 'end' ? 'next' : 'prev'}">${icon(kind === 'end' ? 'skipNext' : 'skipPrev')}${kind === 'end' ? tr('Leggi il prossimo') : tr('Apri il precedente')}</button>` : ''}
+          <button class="btn lg" data-ov="stay">${tr('Resta qui')}</button>
+          <button class="btn lg ghost" data-ov="exit">${icon('back')}${tr('Esci@@lettore')}</button>
         </div>
-        ${kind === 'end' && n ? `<small class="r-end-tip">Premi di nuovo ${this.settings?.dir === 'rtl' && !this.isWebtoon ? '←' : '→'} o Invio per continuare</small>` : ''}
+        ${kind === 'end' && n ? `<small class="r-end-tip">${tr('Premi di nuovo {0} o Invio per continuare', [this.settings?.dir === 'rtl' && !this.isWebtoon ? '←' : '→'])}</small>` : ''}
       </div>`;
     ov.hidden = false;
     ov.querySelectorAll('[data-open]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); this.openNeighbor(b.dataset.open); }));
@@ -584,8 +585,8 @@ export class Reader {
         <div class="r-end-ico muted">${icon(iconName)}</div>
         <h3>${esc(title)}</h3><p>${esc(text)}</p>
         <div class="r-end-actions">
-          ${this.book ? `<button class="btn" data-m="dl">${icon('download')}Scarica il file</button>` : ''}
-          <button class="btn primary" data-m="exit">${icon('back')}Torna indietro</button>
+          ${this.book ? `<button class="btn" data-m="dl">${icon('download')}${tr('Scarica il file')}</button>` : ''}
+          <button class="btn primary" data-m="exit">${icon('back')}${tr('Torna indietro')}</button>
         </div>
       </div>`;
     ov.hidden = false;
@@ -629,7 +630,7 @@ export class Reader {
     } catch (err) {
       if (!this.saveWarned) {
         this.saveWarned = true;
-        toast({ type: 'error', title: 'Avanzamento non salvato', sub: err.message });
+        toast({ type: 'error', title: tr('Avanzamento non salvato'), sub: err.message });
       }
     }
   }
@@ -743,7 +744,7 @@ export class Reader {
       this.layout();
     }
     if (!silent) {
-      const labels = { mode: MODE_LABEL[value], fit: FIT_LABEL[value], dir: value === 'rtl' ? 'Destra → sinistra (manga)' : 'Sinistra → destra' };
+      const labels = { mode: MODE_LABEL[value], fit: FIT_LABEL[value], dir: value === 'rtl' ? tr('Destra → sinistra (manga)') : tr('Sinistra → destra') };
       if (labels[key]) this.hint(labels[key]);
     }
     this.renderPanel();
@@ -752,7 +753,7 @@ export class Reader {
   setZoom(z) {
     this.zoom = clamp(Math.round(z * 100) / 100, 0.3, 5);
     this.layout();
-    this.hint(`Zoom ${Math.round(this.zoom * 100)}%`);
+    this.hint(tr('Zoom {0}%', [Math.round(this.zoom * 100)]));
   }
 
   renderPanel() {
@@ -762,26 +763,26 @@ export class Reader {
     const seg = (key, opts) => `<div class="segmented" data-key="${key}">${opts.map(([v, l, ic]) => `<button data-v="${v}" class="${String(s[key]) === String(v) ? 'on' : ''}">${ic ? icon(ic) : ''}${l}</button>`).join('')}</div>`;
     const tog = (key, label) => `<label class="r-row"><span>${label}</span><span class="toggle"><input type="checkbox" data-tog="${key}" ${s[key] ? 'checked' : ''}><span></span></span></label>`;
     panel.innerHTML = `
-      <div class="r-panel-head"><b>Impostazioni di lettura</b><button class="r-btn sm" data-r="settings">${icon('close')}</button></div>
-      <h4>Modalità</h4>${seg('mode', [['single', 'Singola', 'file'], ['double', 'Doppia', 'columns'], ['webtoon', 'Webtoon', 'scroll']])}
-      ${s.mode !== 'webtoon' ? `<h4>Direzione</h4>${seg('dir', [['ltr', 'Sinistra → destra'], ['rtl', 'Destra → sinistra']])}
-      <h4>Adattamento</h4>${seg('fit', [['screen', 'Schermo'], ['width', 'Larghezza'], ['height', 'Altezza'], ['original', '1:1']])}` : `
-      <h4>Larghezza <span class="r-val">${s.webtoonWidth}%</span></h4><input type="range" class="range" style="width:100%" min="30" max="100" step="5" value="${s.webtoonWidth}" data-range="webtoonWidth">
-      ${tog('webtoonGap', 'Spazio tra le pagine')}`}
-      ${s.mode === 'double' ? tog('coverAlone', 'Copertina da sola') : ''}
-      <h4>Sfondo</h4>${seg('bg', [['black', 'Nero'], ['gray', 'Grigio'], ['white', 'Bianco'], ['theme', 'Tema']])}
-      <h4>Zoom <span class="r-val">${Math.round(this.zoom * 100)}%</span></h4>
-      <div class="r-zoom"><button class="btn sm" data-z="-1">${icon('zoomOut')}</button><button class="btn sm" data-z="0">Reimposta</button><button class="btn sm" data-z="1">${icon('zoomIn')}</button></div>
-      <h4>Altro</h4>
-      ${tog('clickZones', 'Clic sui lati per sfogliare')}
-      ${tog('pageAnim', 'Animazione cambio pagina')}
-      ${tog('autoHideUi', 'Nascondi i controlli automaticamente')}
-      <label class="r-row"><span>Lettura anonima</span><span class="toggle"><input type="checkbox" data-incog ${this.incognito ? 'checked' : ''}><span></span></span></label>
+      <div class="r-panel-head"><b>${tr('Impostazioni di lettura')}</b><button class="r-btn sm" data-r="settings">${icon('close')}</button></div>
+      <h4>${tr('Modalità')}</h4>${seg('mode', [['single', tr('Singola'), 'file'], ['double', tr('Doppia'), 'columns'], ['webtoon', 'Webtoon', 'scroll']])}
+      ${s.mode !== 'webtoon' ? `<h4>${tr('Direzione')}</h4>${seg('dir', [['ltr', tr('Sinistra → destra')], ['rtl', tr('Destra → sinistra')]])}
+      <h4>${tr('Adattamento')}</h4>${seg('fit', [['screen', tr('Schermo')], ['width', tr('Larghezza')], ['height', tr('Altezza')], ['original', '1:1']])}` : `
+      <h4>${tr('Larghezza')} <span class="r-val">${s.webtoonWidth}%</span></h4><input type="range" class="range" style="width:100%" min="30" max="100" step="5" value="${s.webtoonWidth}" data-range="webtoonWidth">
+      ${tog('webtoonGap', tr('Spazio tra le pagine'))}`}
+      ${s.mode === 'double' ? tog('coverAlone', tr('Copertina da sola')) : ''}
+      <h4>${tr('Sfondo')}</h4>${seg('bg', [['black', tr('Nero')], ['gray', tr('Grigio')], ['white', tr('Bianco')], ['theme', tr('Tema')]])}
+      <h4>${tr('Zoom')} <span class="r-val">${Math.round(this.zoom * 100)}%</span></h4>
+      <div class="r-zoom"><button class="btn sm" data-z="-1">${icon('zoomOut')}</button><button class="btn sm" data-z="0">${tr('Reimposta')}</button><button class="btn sm" data-z="1">${icon('zoomIn')}</button></div>
+      <h4>${tr('Altro')}</h4>
+      ${tog('clickZones', tr('Clic sui lati per sfogliare'))}
+      ${tog('pageAnim', tr('Animazione cambio pagina'))}
+      ${tog('autoHideUi', tr('Nascondi i controlli automaticamente'))}
+      <label class="r-row"><span>${tr('Lettura anonima')}</span><span class="toggle"><input type="checkbox" data-incog ${this.incognito ? 'checked' : ''}><span></span></span></label>
       <div class="r-panel-foot">
-        <button class="btn sm" data-default>${icon('check')}Usa come predefinite</button>
-        ${prefs.perSeries[this.book?.seriesId] ? `<button class="btn sm ghost" data-reset>${icon('refresh')}Ripristina</button>` : ''}
+        <button class="btn sm" data-default>${icon('check')}${tr('Usa come predefinite')}</button>
+        ${prefs.perSeries[this.book?.seriesId] ? `<button class="btn sm ghost" data-reset>${icon('refresh')}${tr('Ripristina')}</button>` : ''}
       </div>
-      <small class="r-note">Modalità, direzione e adattamento vengono ricordati per questa serie.</small>`;
+      <small class="r-note">${tr('Modalità, direzione e adattamento vengono ricordati per questa serie.')}</small>`;
     panel.querySelectorAll('[data-key]').forEach((g) => g.addEventListener('click', (e) => {
       const b = e.target.closest('[data-v]');
       if (b) this.setSetting(g.dataset.key, b.dataset.v);
@@ -804,12 +805,12 @@ export class Reader {
       this.incognito = e.target.checked;
       this.el.querySelector('.r-incog').hidden = !this.incognito;
       if (!this.incognito) { this.dirty = true; this.scheduleSave(); }
-      this.hint(this.incognito ? 'Lettura anonima: l\'avanzamento non verrà salvato' : `L'avanzamento verrà salvato su Komga${prefs.anonymous ? ' (solo in questa lettura)' : ''}`);
+      this.hint(this.incognito ? tr('Lettura anonima: l\'avanzamento non verrà salvato') : tr('L\'avanzamento verrà salvato su Komga{0}', [prefs.anonymous ? ' ' + tr('(solo in questa lettura)') : '']));
     });
     panel.querySelector('[data-default]').addEventListener('click', () => {
       for (const k of SERIES_KEYS) prefs.reader[k] = this.settings[k];
       savePrefs();
-      this.hint('Impostazioni salvate come predefinite');
+      this.hint(tr('Impostazioni salvate come predefinite'));
     });
     panel.querySelector('[data-reset]')?.addEventListener('click', () => {
       delete prefs.perSeries[this.book.seriesId];
@@ -819,7 +820,7 @@ export class Reader {
       this.applySettingsToDom();
       this.buildStage(keep);
       this.renderPanel();
-      this.hint('Impostazioni della serie ripristinate');
+      this.hint(tr('Impostazioni della serie ripristinate'));
     });
   }
 
@@ -829,24 +830,24 @@ export class Reader {
     const k = (keys, what) => `<div class="keys">${keys.map((x) => `<span class="kbd">${x}</span>`).join('')}</div><div>${what}</div>`;
     ov.innerHTML = `
       <div class="r-end-card" style="text-align:left;width:min(560px,92%)">
-        <h3 style="margin-bottom:16px">Scorciatoie da tastiera</h3>
+        <h3 style="margin-bottom:16px">${tr('Scorciatoie da tastiera')}</h3>
         <div class="shortcuts">
-          ${k(['→', '←'], 'Pagina successiva / precedente')}
-          ${k(['Spazio', 'Maiusc+Spazio'], 'Avanti / indietro (scorre se la pagina è lunga)')}
-          ${k(['PagGiù', 'PagSu'], 'Pagina successiva / precedente')}
-          ${k(['↑', '↓'], 'Scorri la pagina')}
-          ${k(['Home', 'Fine'], 'Prima / ultima pagina')}
-          ${k(['[', ']'], 'Libro precedente / successivo')}
-          ${k(['D'], 'Cambia modalità')}
-          ${k(['R'], 'Inverti direzione')}
-          ${k(['W'], 'Cambia adattamento')}
-          ${k(['+', '−', '0'], 'Zoom (anche Ctrl + rotellina)')}
-          ${k(['T'], 'Miniature')}
-          ${k(['M'], 'Mostra / nascondi controlli')}
-          ${k(['F', 'F11'], 'Schermo intero')}
-          ${k(['Esc'], 'Chiudi')}
+          ${k(['→', '←'], tr('Pagina successiva / precedente'))}
+          ${k([tr('Spazio'), `${tr('Maiusc')}+${tr('Spazio')}`], tr('Avanti / indietro (scorre se la pagina è lunga)'))}
+          ${k([tr('PagGiù'), 'PagSu'], tr('Pagina successiva / precedente'))}
+          ${k(['↑', '↓'], tr('Scorri la pagina'))}
+          ${k(['Home', tr('Fine')], tr('Prima / ultima pagina'))}
+          ${k(['[', ']'], tr('Libro precedente / successivo'))}
+          ${k(['D'], tr('Cambia modalità'))}
+          ${k(['R'], tr('Inverti direzione'))}
+          ${k(['W'], tr('Cambia adattamento'))}
+          ${k(['+', '−', '0'], tr('Zoom (anche Ctrl + rotellina)'))}
+          ${k(['T'], tr('Miniature'))}
+          ${k(['M'], tr('Mostra / nascondi controlli'))}
+          ${k(['F', 'F11'], tr('Schermo intero'))}
+          ${k(['Esc'], tr('Chiudi'))}
         </div>
-        <div class="r-end-actions" style="justify-content:flex-end"><button class="btn primary" data-ov="stay">Ho capito</button></div>
+        <div class="r-end-actions" style="justify-content:flex-end"><button class="btn primary" data-ov="stay">${tr('Ho capito')}</button></div>
       </div>`;
     ov.hidden = false;
     ov.querySelector('[data-ov="stay"]').addEventListener('click', () => this.hideOverlay());

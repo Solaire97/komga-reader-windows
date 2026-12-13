@@ -34,7 +34,7 @@ body.reading #app { visibility: hidden; }
 .r-wt img { width: 100%; height: auto; display: block; user-select: none; -webkit-user-drag: none; }
 .r-wt.pending { min-height: 70vh; background: rgba(255,255,255,.025); }
 .r-wt.pending::after { content: ""; position: absolute; left: 50%; top: 35vh; width: 28px; height: 28px; margin: -14px; border-radius: 50%; border: 3px solid rgba(255,255,255,.12); border-top-color: var(--accent); animation: spin .8s linear infinite; }
-.r-wt.failed::after { content: "Pagina non disponibile"; animation: none; border: 0; width: auto; height: auto; transform: translateX(-50%); margin: 0; color: var(--text-3); }
+.r-wt.failed::after { content: var(--t-page-missing, "Pagina non disponibile"); animation: none; border: 0; width: auto; height: auto; transform: translateX(-50%); margin: 0; color: var(--text-3); }
 .r-strip.gap .r-wt + .r-wt { margin-top: 14px; }
 .r-wt-end { display: grid; justify-items: center; gap: 14px; padding: 80px 20px 140px; text-align: center; color: var(--text-2); }
 .r-wt-end p { margin: 0; }

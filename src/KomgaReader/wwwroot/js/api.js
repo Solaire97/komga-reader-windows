@@ -1,3 +1,4 @@
+import { tr, trn } from './i18n.js';
 import { hostFetch } from './host.js';
 
 // Client dell'API REST di Komga. Tutte le richieste passano dal proxy nativo
@@ -51,22 +52,22 @@ async function request(method, path, { params, body, allow404 = false } = {}) {
   try {
     res = await hostFetch(path + qs(params), opts);
   } catch (err) {
-    throw new ApiError(0, 'Connessione al server non riuscita.');
+    throw new ApiError(0, tr('Connessione al server non riuscita.'));
   }
   if (res.status === 401) {
     onUnauthorized();
-    throw new ApiError(401, 'Sessione scaduta: effettua di nuovo l\'accesso.');
+    throw new ApiError(401, tr('Sessione scaduta: effettua di nuovo l\'accesso.'));
   }
   if (allow404 && res.status === 404) return null;
   if (!res.ok) {
     let msg = '';
     try {
       const j = await res.json();
-      msg = j.message || j.error || '';
+      msg = trn(j.message || j.error || '');
     } catch { /* corpo non JSON */ }
-    if (res.status === 503) msg = 'Server non raggiungibile' + (msg ? `: ${msg}` : '');
-    if (res.status === 403) msg = 'Non hai i permessi per questa operazione.';
-    throw new ApiError(res.status, msg || `Errore ${res.status}`);
+    if (res.status === 503) msg = tr('Server non raggiungibile') + (msg ? `: ${msg}` : '');
+    if (res.status === 403) msg = tr('Non hai i permessi per questa operazione.');
+    throw new ApiError(res.status, msg || tr('Errore {0}', [res.status]));
   }
   if (res.status === 204) return null;
   const text = await res.text();

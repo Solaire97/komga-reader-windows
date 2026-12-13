@@ -33,7 +33,7 @@ Recommends: libsecret-tools, pkexec | policykit-1
 Section: graphics
 Priority: optional
 Homepage: https://github.com/Solaire97/komga-reader-windows
-Description: Lettore per server Komga
+Description: Reader for Komga servers
  Legge fumetti, manga ed ebook da un server Komga: librerie, serie, raccolte,
  liste di lettura, lettore di immagini ed EPUB, avanzamento sincronizzato,
  integrazione con Komf e aggiornamenti automatici.

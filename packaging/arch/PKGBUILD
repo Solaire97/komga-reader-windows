@@ -4,7 +4,7 @@
 pkgname=komga-reader
 pkgver=1.5.0
 pkgrel=1
-pkgdesc="Lettore per server Komga (fumetti, manga, ebook)"
+pkgdesc="Reader for Komga servers (comics, manga, ebooks)"
 arch=('x86_64')
 url="https://github.com/Solaire97/komga-reader-windows"
 license=('LicenseRef-unknown')

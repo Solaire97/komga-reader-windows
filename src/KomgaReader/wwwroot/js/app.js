@@ -1,8 +1,9 @@
 // Avvio dell'applicazione, layout, navigazione e ricerca.
+import { tr, locale } from './i18n.js';
 import { api, img, setUnauthorizedHandler, setLibraryScope } from './api.js';
 import { call, on, isNative } from './host.js';
 import { state, prefs, loadPrefs, pinnedLibraries, unpinnedLibraries, isLibraryPinned, setLibraryPinned, libraryScope, loadLibrarySettings } from './state.js';
-import { esc, icon, errorState, openMenu, closeMenu, toastError, toast, seriesTitle, bookTitle, openReorderLibraries, libColor } from './ui.js';
+import { esc, icon, plural, errorState, openMenu, closeMenu, toastError, toast, seriesTitle, bookTitle, openReorderLibraries, libColor } from './ui.js';
 import { go, setAnonymous } from './actions.js';
 import {
   homeView, libraryView, seriesView, bookView, collectionsView, collectionView, readlistsView, readlistView,
@@ -155,7 +156,7 @@ function openReader(bookId, query) {
 
 let moreOpen = false;
 
-const libLink = (l) => `<a class="nav-link" href="#/libraries/${l.id}" data-nav="lib-${l.id}" data-lib="${l.id}" title="${esc(l.name)}"><span class="lib-dot" style="background:${libColor(l.id)}"></span><span>${esc(l.name)}</span><button class="nav-more" data-lib-menu="${l.id}" title="Altre azioni">${icon('more')}</button></a>`;
+const libLink = (l) => `<a class="nav-link" href="#/libraries/${l.id}" data-nav="lib-${l.id}" data-lib="${l.id}" title="${esc(l.name)}"><span class="lib-dot" style="background:${libColor(l.id)}"></span><span>${esc(l.name)}</span><button class="nav-more" data-lib-menu="${l.id}" title="${tr('Altre azioni')}">${icon('more')}</button></a>`;
 
 function libraryMenuItems(id) {
   const lib = state.libraries.find((l) => l.id === id);
@@ -163,24 +164,24 @@ function libraryMenuItems(id) {
   return [
     { title: lib?.name || '' },
     pinned
-      ? { icon: 'eyeOff', label: 'Sblocca (sposta in «Di più»)', onClick: () => pinLibrary(id, false) }
-      : { icon: 'eye', label: 'Blocca (riporta tra le librerie)', onClick: () => pinLibrary(id, true) },
-    ...(state.isAdmin ? [{ icon: 'refresh', label: 'Scansiona i file della libreria', onClick: () => scanLibraries([id]) }] : []),
+      ? { icon: 'eyeOff', label: tr('Sblocca (sposta in «Di più»)'), onClick: () => pinLibrary(id, false) }
+      : { icon: 'eye', label: tr('Blocca (riporta tra le librerie)'), onClick: () => pinLibrary(id, true) },
+    ...(state.isAdmin ? [{ icon: 'refresh', label: tr('Scansiona i file della libreria'), onClick: () => scanLibraries([id]) }] : []),
     ...(komfEnabled() && lib ? [
       '-',
-      { title: 'Metadati · Komf' },
-      { icon: 'wand', label: 'Identifica tutta la libreria…', onClick: () => autoIdentifyLibrary(lib) },
-      { icon: 'undo', label: 'Reimposta metadati della libreria…', danger: true, onClick: () => resetLibraryMetadata(lib) },
+      { title: tr('Metadati · Komf') },
+      { icon: 'wand', label: tr('Identifica tutta la libreria…'), onClick: () => autoIdentifyLibrary(lib) },
+      { icon: 'undo', label: tr('Reimposta metadati della libreria…'), danger: true, onClick: () => resetLibraryMetadata(lib) },
     ] : []),
     '-',
-    { icon: 'sort', label: 'Riordina le librerie…', onClick: openReorderLibraries },
+    { icon: 'sort', label: tr('Riordina le librerie…'), onClick: openReorderLibraries },
   ];
 }
 
 async function scanLibraries(ids) {
   try {
     await Promise.all(ids.map((id) => api.scanLibrary(id)));
-    toast({ type: 'ok', title: 'Scansione avviata', sub: ids.length > 1 ? 'Komga sta analizzando tutte le librerie' : `Komga sta analizzando “${state.libraries.find((l) => l.id === ids[0])?.name || ''}”` });
+    toast({ type: 'ok', title: tr('Scansione avviata'), sub: ids.length > 1 ? tr('Komga sta analizzando tutte le librerie') : tr('Komga sta analizzando “{0}”', [state.libraries.find((l) => l.id === ids[0])?.name || '']) });
   } catch (err) { toastError(err); }
 }
 
@@ -190,9 +191,9 @@ function pinLibrary(id, pinned) {
   setLibraryPinned(id, pinned);
   toast({
     type: 'ok',
-    title: pinned ? `“${lib?.name || 'Libreria'}” di nuovo tra le librerie` : `“${lib?.name || 'Libreria'}” spostata in «Di più»`,
-    sub: pinned ? '' : 'Non compare più nella home e nelle viste di tutte le librerie.',
-    action: { label: 'Annulla', fn: () => setLibraryPinned(id, !pinned) },
+    title: pinned ? tr('“{0}” di nuovo tra le librerie', [lib?.name || tr('Libreria')]) : tr('“{0}” spostata in «Di più»', [lib?.name || tr('Libreria')]),
+    sub: pinned ? '' : tr('Non compare più nella home e nelle viste di tutte le librerie.'),
+    action: { label: tr('Annulla@@undo'), fn: () => setLibraryPinned(id, !pinned) },
   });
 }
 
@@ -206,20 +207,20 @@ function renderSidebar() {
   $('sidebar').innerHTML = `
     <a class="brand" href="#/"><img src="logo.png" alt=""><div class="brand-name">Komga<b>Reader</b></div></a>
     <nav class="nav">
-      <a class="nav-link" href="#/" data-nav="home">${icon('home')}<span>Home</span></a>
-      <a class="nav-link" href="#/libraries/all" data-nav="lib-all">${icon('library')}<span>Tutte le librerie</span></a>
-      <div class="nav-section with-action">Librerie<button class="nav-more" id="libs-menu" title="Azioni sulle librerie">${icon('more')}</button></div>
-      ${pinned.map(libLink).join('') || `<div class="nav-note">${state.libraries.length ? 'Nessuna libreria appuntata' : 'Nessuna libreria'}</div>`}
-      ${unpinned.length ? `<details class="nav-group" id="nav-more-group" ${moreOpen ? 'open' : ''}><summary class="nav-link">${icon('down')}<span>Di più</span><span class="nav-count">${unpinned.length}</span></summary>${unpinned.map(libLink).join('')}</details>` : ''}
-      <div class="nav-section">Raccolte</div>
-      <a class="nav-link" href="#/collections" data-nav="collections">${icon('stack')}<span>Collezioni</span></a>
-      <a class="nav-link" href="#/readlists" data-nav="readlists">${icon('list')}<span>Liste di lettura</span></a>
+      <a class="nav-link" href="#/" data-nav="home">${icon('home')}<span>${tr('Home@@menu')}</span></a>
+      <a class="nav-link" href="#/libraries/all" data-nav="lib-all">${icon('library')}<span>${tr('Tutte le librerie')}</span></a>
+      <div class="nav-section with-action">${tr('Librerie')}<button class="nav-more" id="libs-menu" title="${tr('Azioni sulle librerie')}">${icon('more')}</button></div>
+      ${pinned.map(libLink).join('') || `<div class="nav-note">${state.libraries.length ? tr('Nessuna libreria appuntata') : tr('Nessuna libreria')}</div>`}
+      ${unpinned.length ? `<details class="nav-group" id="nav-more-group" ${moreOpen ? 'open' : ''}><summary class="nav-link">${icon('down')}<span>${tr('Di più')}</span><span class="nav-count">${unpinned.length}</span></summary>${unpinned.map(libLink).join('')}</details>` : ''}
+      <div class="nav-section">${tr('Raccolte')}</div>
+      <a class="nav-link" href="#/collections" data-nav="collections">${icon('stack')}<span>${tr('Collezioni')}</span></a>
+      <a class="nav-link" href="#/readlists" data-nav="readlists">${icon('list')}<span>${tr('Liste di lettura')}</span></a>
     </nav>
     <div class="sidebar-footer">
-      <a class="nav-link" href="#/settings" data-nav="settings">${icon('settings')}<span>Impostazioni</span></a>
+      <a class="nav-link" href="#/settings" data-nav="settings">${icon('settings')}<span>${tr('Impostazioni')}</span></a>
       <div class="user-chip" id="user-chip" title="${esc(state.serverUrl)}">
         <div class="avatar">${esc(initial)}</div>
-        <div class="user-meta"><b>${esc(u.email || 'Utente')}</b><small>${esc(state.profileName)}</small></div>
+        <div class="user-meta"><b>${esc(u.email || tr('Utente'))}</b><small>${esc(state.profileName)}</small></div>
         ${icon('more')}
       </div>
     </div>`;
@@ -227,8 +228,8 @@ function renderSidebar() {
   markUpdate();
   $('libs-menu').addEventListener('click', (e) => {
     openMenu(e.currentTarget, [
-      { icon: 'sort', label: 'Riordina', onClick: openReorderLibraries },
-      ...(state.isAdmin && state.libraries.length ? [{ icon: 'refresh', label: 'Scansiona tutte le librerie', onClick: () => scanLibraries(state.libraries.map((l) => l.id)) }] : []),
+      { icon: 'sort', label: tr('Riordina'), onClick: openReorderLibraries },
+      ...(state.isAdmin && state.libraries.length ? [{ icon: 'refresh', label: tr('Scansiona tutte le librerie'), onClick: () => scanLibraries(state.libraries.map((l) => l.id)) }] : []),
     ]);
   });
   $('sidebar').querySelectorAll('[data-lib-menu]').forEach((b) => b.addEventListener('click', (e) => {
@@ -243,16 +244,16 @@ function renderSidebar() {
   $('user-chip').addEventListener('click', (e) => {
     openMenu(e.currentTarget, [
       { title: state.serverUrl },
-      { icon: 'settings', label: 'Impostazioni', onClick: () => go('#/settings') },
+      { icon: 'settings', label: tr('Impostazioni'), onClick: () => go('#/settings') },
       ...(updatesSupported() ? [updateAvailable()
-        ? { icon: 'upgrade', label: `Aggiorna alla versione ${latestVersion()}`, onClick: openUpdateDialog }
-        : { icon: 'upgrade', label: 'Controlla aggiornamenti', onClick: () => checkForUpdates() }] : []),
-      { icon: 'incognito', label: prefs.anonymous ? 'Disattiva lettura anonima' : 'Attiva lettura anonima', onClick: () => setAnonymous(!prefs.anonymous) },
-      { icon: 'external', label: 'Apri Komga nel browser', onClick: () => call('openServer') },
-      { icon: 'refresh', label: 'Ricarica librerie', onClick: reloadLibraries },
+        ? { icon: 'upgrade', label: tr('Aggiorna alla versione {0}', [latestVersion()]), onClick: openUpdateDialog }
+        : { icon: 'upgrade', label: tr('Controlla aggiornamenti'), onClick: () => checkForUpdates() }] : []),
+      { icon: 'incognito', label: prefs.anonymous ? tr('Disattiva lettura anonima') : tr('Attiva lettura anonima'), onClick: () => setAnonymous(!prefs.anonymous) },
+      { icon: 'external', label: tr('Apri Komga nel browser'), onClick: () => call('openServer') },
+      { icon: 'refresh', label: tr('Ricarica librerie'), onClick: reloadLibraries },
       '-',
-      { icon: 'server', label: 'Cambia server', onClick: logout },
-      { icon: 'logout', label: 'Esci', danger: true, onClick: logout },
+      { icon: 'server', label: tr('Cambia server'), onClick: logout },
+      { icon: 'logout', label: tr('Esci'), danger: true, onClick: logout },
     ]);
   });
 }
@@ -280,18 +281,18 @@ function updateNavActive(path) {
 
 function renderTopbar() {
   $('topbar').innerHTML = `
-    <button class="icon-btn menu-btn" id="menu-btn" title="Menu">${icon('menu')}</button>
-    <button class="icon-btn" id="nav-back" title="Indietro (Alt+←)">${icon('back')}</button>
-    <button class="icon-btn" id="nav-fwd" title="Avanti (Alt+→)">${icon('forward')}</button>
+    <button class="icon-btn menu-btn" id="menu-btn" title="${tr('Menu')}">${icon('menu')}</button>
+    <button class="icon-btn" id="nav-back" title="${tr('Indietro (Alt+←)')}">${icon('back')}</button>
+    <button class="icon-btn" id="nav-fwd" title="${tr('Avanti (Alt+→)')}">${icon('forward')}</button>
     <div class="search" id="search">
       ${icon('search')}
-      <input class="search-input" id="search-input" placeholder="Cerca serie, libri, collezioni…" autocomplete="off" spellcheck="false">
+      <input class="search-input" id="search-input" placeholder="${tr('Cerca serie, libri, collezioni…')}" autocomplete="off" spellcheck="false">
       <span class="kbd">Ctrl K</span>
       <div class="search-pop" id="search-pop" hidden></div>
     </div>
     <div class="topbar-spacer"></div>
-    <button class="chip accent anon-chip" id="anon-chip" title="Lettura anonima attiva: l'avanzamento non viene salvato su Komga. Clic per disattivarla." hidden>${icon('incognito')}<span>Lettura anonima</span></button>
-    <button class="icon-btn" id="refresh-btn" title="Aggiorna (F5)">${icon('refresh')}</button>`;
+    <button class="chip accent anon-chip" id="anon-chip" title="${tr('Lettura anonima attiva: l\'avanzamento non viene salvato su Komga. Clic per disattivarla.')}" hidden>${icon('incognito')}<span>${tr('Lettura anonima')}</span></button>
+    <button class="icon-btn" id="refresh-btn" title="${tr('Aggiorna (F5)')}">${icon('refresh')}</button>`;
   $('menu-btn').addEventListener('click', () => setDrawer(!document.body.classList.contains('drawer-open')));
   $('nav-back').addEventListener('click', goBack);
   $('nav-fwd').addEventListener('click', () => history.forward());
@@ -310,7 +311,7 @@ window.addEventListener('kr:anon-changed', markAnonymous);
 
 async function reloadLibraries() {
   try {
-    state.libraries = (await api.libraries()).sort((a, b) => a.name.localeCompare(b.name, 'it'));
+    state.libraries = (await api.libraries()).sort((a, b) => a.name.localeCompare(b.name, locale()));
     await loadLibrarySettings();
     renderSidebar();
     updateNavActive(parseHash().path);
@@ -336,7 +337,7 @@ function setupSearch() {
 
   const showRecent = () => {
     if (!prefs.recentSearches.length) { pop.hidden = true; return; }
-    pop.innerHTML = `<div class="search-group"><h4>Ricerche recenti</h4>${prefs.recentSearches.map((q) => `<a class="search-item" href="#/search?q=${encodeURIComponent(q)}">${icon('clock')}<div><b>${esc(q)}</b></div></a>`).join('')}</div>`;
+    pop.innerHTML = `<div class="search-group"><h4>${tr('Ricerche recenti')}</h4>${prefs.recentSearches.map((q) => `<a class="search-item" href="#/search?q=${encodeURIComponent(q)}">${icon('clock')}<div><b>${esc(q)}</b></div></a>`).join('')}</div>`;
     pop.hidden = false;
     sel = -1;
   };
@@ -353,13 +354,13 @@ function setupSearch() {
     ]);
     if (my !== searchSeq) return;
     const group = (title, list, fn) => (list.length ? `<div class="search-group"><h4>${title}</h4>${list.map(fn).join('')}</div>` : '');
-    const html = group('Serie', series.content, (s) => `<a class="search-item" href="#/series/${s.id}"><img src="${img.series(s)}" alt=""><div><b>${esc(seriesTitle(s))}</b><small>${s.booksCount} libri</small></div></a>`)
-      + group('Libri', books.content, (b) => `<a class="search-item" href="#/book/${b.id}"><img src="${img.book(b)}" alt=""><div><b>${esc(bookTitle(b))}</b><small>${esc(b.seriesTitle)}${b.metadata?.number ? ` · #${esc(b.metadata.number)}` : ''}</small></div></a>`)
-      + group('Collezioni', cols.content, (c) => `<a class="search-item" href="#/collections/${c.id}"><img src="${img.collection(c)}" alt=""><div><b>${esc(c.name)}</b><small>${c.seriesIds.length} serie</small></div></a>`)
-      + group('Liste di lettura', rls.content, (r) => `<a class="search-item" href="#/readlists/${r.id}"><img src="${img.readlist(r)}" alt=""><div><b>${esc(r.name)}</b><small>${r.bookIds.length} libri</small></div></a>`);
+    const html = group(tr('Serie'), series.content, (s) => `<a class="search-item" href="#/series/${s.id}"><img src="${img.series(s)}" alt=""><div><b>${esc(seriesTitle(s))}</b><small>${plural(s.booksCount, 'libro', 'libri')}</small></div></a>`)
+      + group(tr('Libri'), books.content, (b) => `<a class="search-item" href="#/book/${b.id}"><img src="${img.book(b)}" alt=""><div><b>${esc(bookTitle(b))}</b><small>${esc(b.seriesTitle)}${b.metadata?.number ? ` · #${esc(b.metadata.number)}` : ''}</small></div></a>`)
+      + group(tr('Collezioni'), cols.content, (c) => `<a class="search-item" href="#/collections/${c.id}"><img src="${img.collection(c)}" alt=""><div><b>${esc(c.name)}</b><small>${plural(c.seriesIds.length, 'serie@@1', 'serie')}</small></div></a>`)
+      + group(tr('Liste di lettura'), rls.content, (r) => `<a class="search-item" href="#/readlists/${r.id}"><img src="${img.readlist(r)}" alt=""><div><b>${esc(r.name)}</b><small>${plural(r.bookIds.length, 'libro', 'libri')}</small></div></a>`);
     pop.innerHTML = html
-      ? `${html}<a class="search-all" href="#/search?q=${encodeURIComponent(q)}">Tutti i risultati per “${esc(q)}”</a>`
-      : `<div class="search-empty">Nessun risultato per “${esc(q)}”</div>`;
+      ? `${html}<a class="search-all" href="#/search?q=${encodeURIComponent(q)}">${tr('Tutti i risultati per “{0}”', [esc(q)])}</a>`
+      : `<div class="search-empty">${tr('Nessun risultato per “{0}”', [esc(q)])}</div>`;
     sel = -1;
   };
 
@@ -407,7 +408,7 @@ async function enterApp(st) {
   state.isAdmin = (st.user?.roles || []).includes('ADMIN');
   state.profileName = (st.profiles || []).find((p) => p.id === st.activeProfileId)?.name || '';
   try {
-    state.libraries = (await api.libraries()).sort((a, b) => a.name.localeCompare(b.name, 'it'));
+    state.libraries = (await api.libraries()).sort((a, b) => a.name.localeCompare(b.name, locale()));
   } catch (err) {
     showLogin(err.message);
     return;
@@ -437,7 +438,7 @@ setUnauthorizedHandler(() => {
   setTimeout(() => { unauthorizedShown = false; }, 3000);
   call('getState').then((st) => {
     state.host = st;
-    showLogin('La sessione non è più valida: effettua di nuovo l\'accesso.');
+    showLogin(tr('La sessione non è più valida: effettua di nuovo l\'accesso.'));
   });
 });
 
@@ -465,6 +466,13 @@ $('sidebar').addEventListener('click', (e) => {
 });
 window.addEventListener('kr:refresh', () => { if (!reader) route({ keepScroll: true }); });
 window.addEventListener('kr:logout', logout);
+window.addEventListener('kr:lang-changed', () => {
+  if ($('app').hidden) return;
+  renderSidebar();
+  renderTopbar();
+  updateNavActive(parseHash().path);
+  if (!reader) route({ keepScroll: true });
+});
 window.addEventListener('kr:libraries-changed', () => {
   renderSidebar();
   updateNavActive(parseHash().path);
@@ -520,7 +528,7 @@ if (!isNative) {
 function markUpdate() {
   document.querySelectorAll('[data-nav="settings"]').forEach((a) => {
     a.classList.toggle('has-update', updateAvailable());
-    a.title = updateAvailable() ? 'Impostazioni · aggiornamento disponibile' : '';
+    a.title = updateAvailable() ? tr('Impostazioni · aggiornamento disponibile') : '';
   });
 }
 window.addEventListener('kr:update-changed', markUpdate);

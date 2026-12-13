@@ -1,4 +1,5 @@
 // Stato globale e preferenze (salvate dall'app nativa in settings.json).
+import { setLanguage } from './i18n.js';
 import { call } from './host.js';
 import { api } from './api.js';
 
@@ -29,6 +30,7 @@ const DEFAULTS = {
   autoUpdate: true,          // controlla gli aggiornamenti all'avvio
   skipVersion: '',           // versione che l'utente ha scelto di saltare
   anonymous: false,          // lettura anonima: niente avanzamento inviato a Komga, per tutti i libri
+  lang: 'auto',              // auto (lingua del sistema) | it | en | es
   seriesView: 'grid',
   libraryFilters: {},
   recentSearches: [],
@@ -168,4 +170,5 @@ export function applyAppearance() {
   root.dataset.accent = ACCENTS[prefs.accent] ? prefs.accent : 'violet';
   root.dataset.cards = prefs.cardSize;
   root.classList.toggle('no-anim', !prefs.animations);
+  setLanguage(prefs.lang);
 }

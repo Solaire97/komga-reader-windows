@@ -1,4 +1,4 @@
-; Installer di Komga Reader per Windows (Inno Setup 6.7 o successivo).
+﻿; Installer di Komga Reader per Windows (Inno Setup 6.7 o successivo).
 ; Si compila con tools\build-setup.ps1, che passa la versione e l'exe da installare:
 ;   ISCC /DAppVersion=1.5.0 /DSourceExe=C:\...\KomgaReader.exe /OC:\...\dist KomgaReader.iss
 ;
@@ -51,14 +51,18 @@ RestartApplications=no
 ShowLanguageDialog=no
 
 [Languages]
-Name: "it"; MessagesFile: "compiler:Languages\Italian.isl"
+; L'installer usa la lingua di Windows; se non è tra queste prevale la prima della lista (inglese).
 Name: "en"; MessagesFile: "compiler:Default.isl"
+Name: "it"; MessagesFile: "compiler:Languages\Italian.isl"
+Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"
 
 [CustomMessages]
 it.WebView2Missing=Komga Reader usa Microsoft Edge WebView2 Runtime, che non risulta installato su questo PC.%n%nVuoi aprire la pagina di Microsoft da cui scaricarlo?
 en.WebView2Missing=Komga Reader needs the Microsoft Edge WebView2 Runtime, which does not seem to be installed on this PC.%n%nOpen the Microsoft page to download it?
 it.RemoveData=Vuoi eliminare anche le impostazioni, i server salvati (con le credenziali) e la cache delle copertine?%n%nRispondi No se pensi di reinstallare Komga Reader.
 en.RemoveData=Also delete the settings, the saved servers (with their credentials) and the cover cache?%n%nAnswer No if you plan to install Komga Reader again.
+es.WebView2Missing=Komga Reader necesita Microsoft Edge WebView2 Runtime, que no parece estar instalado en este equipo.%n%n¿Quieres abrir la página de Microsoft para descargarlo?
+es.RemoveData=¿Quieres eliminar también los ajustes, los servidores guardados (con sus credenciales) y la caché de portadas?%n%nResponde No si piensas volver a instalar Komga Reader.
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"

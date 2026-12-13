@@ -4,6 +4,7 @@
 // identificazione manuale (ricerca), identificazione automatica e ripristino dei metadati, per serie o libreria.
 // Le richieste passano dal proxy dell'app (/komf/…), che le inoltra all'indirizzo di Komf salvato per il
 // server attivo: niente CORS né contenuti misti, e Komf non riceve mai le credenziali di Komga.
+import { tr } from './i18n.js';
 import { call, hostFetch } from './host.js';
 import { state } from './state.js';
 import { api } from './api.js';
@@ -59,7 +60,7 @@ async function request(method, path, { params, body, text = false } = {}) {
   try {
     res = await hostFetch(`/komf${path}${qs(params)}`, opts);
   } catch {
-    throw new KomfError(0, 'Komf non raggiungibile.');
+    throw new KomfError(0, tr('Komf non raggiungibile.'));
   }
   const raw = await res.text().catch(() => '');
   if (!res.ok) {
@@ -70,8 +71,8 @@ async function request(method, path, { params, body, text = false } = {}) {
     } catch {
       msg = raw.length < 200 ? raw.trim() : '';
     }
-    if (res.status === 503) msg = `Komf non raggiungibile${msg ? `: ${msg}` : '.'}`;
-    throw new KomfError(res.status, msg || `Komf ha risposto con l'errore ${res.status}.`);
+    if (res.status === 503) msg = tr('Komf non raggiungibile{0}', [msg ? `: ${msg}` : '.']);
+    throw new KomfError(res.status, msg || tr('Komf ha risposto con l\'errore {0}.', [res.status]));
   }
   if (text) return raw;
   return raw ? JSON.parse(raw) : null;
@@ -144,7 +145,7 @@ export async function followJob(jobId, { manual = false, maxWait = 30 * 60e3 } =
     const d = err?.data;
     const fromEvent = d && typeof d === 'object' ? `${d.provider ? `${providerName(d.provider)}: ` : ''}${d.message || ''}` : '';
     const fromJob = jobMessage(job?.message);
-    return { outcome: 'error', message: fromEvent || fromJob || 'Operazione non riuscita.' };
+    return { outcome: 'error', message: fromEvent || fromJob || tr('Operazione non riuscita.') };
   }
   const completed = list.find((e) => e.event === 'ProviderCompletedEvent');
   if (completed) return { outcome: 'done', provider: completed.data?.provider };
@@ -156,23 +157,23 @@ export async function followJob(jobId, { manual = false, maxWait = 30 * 60e3 } =
 
 async function runJob({ series, start, working, manual = false, provider }) {
   const name = seriesTitle(series);
-  const t = toast({ iconName: 'spinner', title: 'Komf al lavoro', sub: `${name} · ${working}`, sticky: true });
+  const t = toast({ iconName: 'spinner', title: tr('Komf al lavoro'), sub: `${name} · ${working}`, sticky: true });
   try {
     const { jobId } = await start();
     const r = await followJob(jobId, { manual });
     t.close();
     if (r.outcome === 'error') {
-      toast({ type: 'error', title: 'Komf: operazione non riuscita', sub: `${name} · ${r.message}`, timeout: 10000 });
+      toast({ type: 'error', title: tr('Komf: operazione non riuscita'), sub: `${name} · ${r.message}`, timeout: 10000 });
     } else if (r.outcome === 'nomatch') {
       toast({
-        title: 'Nessuna corrispondenza trovata', sub: `Komf non ha trovato “${name}”: prova a cercarla a mano.`, timeout: 10000,
-        action: { label: 'Identifica…', fn: () => openIdentifyDialog(series) },
+        title: tr('Nessuna corrispondenza trovata'), sub: tr('Komf non ha trovato “{0}”: prova a cercarla a mano.', [name]), timeout: 10000,
+        action: { label: tr('Identifica…'), fn: () => openIdentifyDialog(series) },
       });
     } else if (r.outcome === 'running') {
-      toast({ title: 'Komf sta ancora lavorando', sub: `${name} · l'esito comparirà in Impostazioni → Komf → Attività`, timeout: 8000 });
+      toast({ title: tr('Komf sta ancora lavorando'), sub: tr('{0} · l\'esito comparirà in Impostazioni → Komf → Attività', [name]), timeout: 8000 });
     } else {
       const p = r.provider || provider;
-      toast({ type: 'ok', title: 'Metadati aggiornati', sub: `${name}${p ? ` · da ${providerName(p)}` : ''}` });
+      toast({ type: 'ok', title: tr('Metadati aggiornati'), sub: `${name}${p ? tr('· da {0}', [providerName(p)]) : ''}` });
       refreshView();
     }
   } catch (err) {
@@ -185,7 +186,7 @@ async function runJob({ series, start, working, manual = false, provider }) {
 export function autoIdentifySeries(s) {
   return runJob({
     series: s,
-    working: 'ricerca automatica dei metadati…',
+    working: tr('ricerca automatica dei metadati…'),
     start: () => komf.matchSeries(s.libraryId, s.id),
   });
 }
@@ -194,19 +195,19 @@ export function autoIdentifySeries(s) {
 export function openIdentifyDialog(s) {
   const back = document.createElement('div');
   back.className = 'modal-backdrop';
-  back.innerHTML = `<div class="modal komf-modal" role="dialog" aria-label="Identifica con Komf">
-    <div class="komf-head"><h3>Identifica con Komf</h3><button class="icon-btn sm" data-close title="Chiudi">${icon('close')}</button></div>
-    <p>Cerca “${esc(seriesTitle(s))}” sui siti configurati in Komf e scegli il risultato giusto: Komf ne scaricherà trama, generi, autori e copertina e li salverà in Komga.</p>
+  back.innerHTML = `<div class="modal komf-modal" role="dialog" aria-label="${tr('Identifica con Komf')}">
+    <div class="komf-head"><h3>${tr('Identifica con Komf')}</h3><button class="icon-btn sm" data-close title="${tr('Chiudi')}">${icon('close')}</button></div>
+    <p>${tr('Cerca “{0}” sui siti configurati in Komf e scegli il risultato giusto: Komf ne scaricherà trama, generi, autori e copertina e li salverà in Komga.', [esc(seriesTitle(s))])}</p>
     <form class="komf-search" autocomplete="off">
-      <input class="input" name="q" value="${esc(seriesTitle(s))}" placeholder="Titolo da cercare" spellcheck="false" enterkeyhint="search">
-      <button class="btn primary" type="submit">${icon('search')}<span>Cerca</span></button>
+      <input class="input" name="q" value="${esc(seriesTitle(s))}" placeholder="${tr('Titolo da cercare')}" spellcheck="false" enterkeyhint="search">
+      <button class="btn primary" type="submit">${icon('search')}<span>${tr('Cerca')}</span></button>
     </form>
     <div class="komf-providers filter-chips" hidden></div>
     <div class="komf-results"></div>
     <div class="modal-actions">
-      <span class="hint">Scegli il risultato corretto</span>
-      <button class="btn ghost" data-close>Annulla</button>
-      <button class="btn primary" id="komf-apply" disabled>${icon('check')}Applica</button>
+      <span class="hint">${tr('Scegli il risultato corretto')}</span>
+      <button class="btn ghost" data-close>${tr('Annulla')}</button>
+      <button class="btn primary" id="komf-apply" disabled>${icon('check')}${tr('Applica')}</button>
     </div>
   </div>`;
   const resultsEl = back.querySelector('.komf-results');
@@ -229,7 +230,7 @@ export function openIdentifyDialog(s) {
   const updateApply = () => {
     const r = results[selected];
     applyBtn.disabled = !r;
-    hint.textContent = r ? `${r.title} · ${providerName(r.provider)}` : 'Scegli il risultato corretto';
+    hint.textContent = r ? `${r.title} · ${providerName(r.provider)}` : tr('Scegli il risultato corretto');
   };
 
   const coverHtml = (r) => {
@@ -241,7 +242,7 @@ export function openIdentifyDialog(s) {
   const render = () => {
     const list = results.map((r, i) => [r, i]).filter(([r]) => !filter || r.provider === filter);
     if (!list.length) {
-      resultsEl.innerHTML = emptyState({ iconName: 'search', title: 'Nessun risultato', text: 'Prova con un altro titolo, per esempio quello originale o quello inglese.' });
+      resultsEl.innerHTML = emptyState({ iconName: 'search', title: tr('Nessun risultato'), text: tr('Prova con un altro titolo, per esempio quello originale o quello inglese.') });
       return;
     }
     resultsEl.innerHTML = list.map(([r, i]) => `
@@ -249,7 +250,7 @@ export function openIdentifyDialog(s) {
         <div class="k-cover">${icon('image')}${coverHtml(r)}</div>
         <b>${esc(r.title)}</b>
         <span class="chip">${esc(providerName(r.provider))}</span>
-        ${r.url ? `<button class="icon-btn sm k-open" data-open="${i}" title="Apri la pagina su ${esc(providerName(r.provider))}">${icon('external')}</button>` : ''}
+        ${r.url ? `<button class="icon-btn sm k-open" data-open="${i}" title="${tr('Apri la pagina su {0}', [esc(providerName(r.provider))])}">${icon('external')}</button>` : ''}
       </div>`).join('');
   };
 
@@ -259,7 +260,7 @@ export function openIdentifyDialog(s) {
     const keys = Object.keys(counts);
     provEl.hidden = keys.length < 2;
     provEl.innerHTML = [
-      `<button class="chip${!filter ? ' on' : ''}" data-p="">Tutti · ${results.length}</button>`,
+      `<button class="chip${!filter ? ' on' : ''}" data-p="">${tr('Tutti · {0}', [results.length])}</button>`,
       ...keys.map((k) => `<button class="chip${filter === k ? ' on' : ''}" data-p="${esc(k)}">${esc(providerName(k))} · ${counts[k]}</button>`),
     ].join('');
   };
@@ -294,7 +295,7 @@ export function openIdentifyDialog(s) {
       series: s,
       manual: true,
       provider: r.provider,
-      working: `importazione da ${providerName(r.provider)}…`,
+      working: tr('importazione da {0}…', [providerName(r.provider)]),
       start: () => komf.identify({ libraryId: s.libraryId, seriesId: s.id, provider: r.provider, providerSeriesId: r.resultId }),
     });
   };
@@ -367,9 +368,9 @@ function resetDialog({ title, message, confirmLabel }) {
     const back = document.createElement('div');
     back.className = 'modal-backdrop';
     back.innerHTML = `<div class="modal"><h3>${esc(title)}</h3><p>${esc(message)}</p>
-      <label class="check"><input type="checkbox" name="ci"><span class="box">${icon('check')}</span>Rimuovi anche ComicInfo.xml dai file dei libri</label>
-      <p class="komf-note">Con questa opzione Komf modifica gli archivi sul server: i metadati scritti nei file andranno persi.</p>
-      <div class="modal-actions"><button class="btn ghost" data-r="0">Annulla</button><button class="btn danger" data-r="1">${esc(confirmLabel)}</button></div></div>`;
+      <label class="check"><input type="checkbox" name="ci"><span class="box">${icon('check')}</span>${tr('Rimuovi anche ComicInfo.xml dai file dei libri')}</label>
+      <p class="komf-note">${tr('Con questa opzione Komf modifica gli archivi sul server: i metadati scritti nei file andranno persi.')}</p>
+      <div class="modal-actions"><button class="btn ghost" data-r="0">${tr('Annulla')}</button><button class="btn danger" data-r="1">${esc(confirmLabel)}</button></div></div>`;
     const done = (ok) => {
       const removeComicInfo = back.querySelector('[name=ci]').checked;
       back.remove();
@@ -390,14 +391,14 @@ function resetDialog({ title, message, confirmLabel }) {
 
 export async function resetSeriesMetadata(s) {
   const r = await resetDialog({
-    title: 'Reimpostare i metadati della serie?',
-    message: `Komf riporterà ai valori iniziali i metadati di “${seriesTitle(s)}” e dei suoi libri (titolo, trama, generi, autori…) e toglierà le copertine che aveva caricato.`,
-    confirmLabel: 'Reimposta',
+    title: tr('Reimpostare i metadati della serie?'),
+    message: tr('Komf riporterà ai valori iniziali i metadati di “{0}” e dei suoi libri (titolo, trama, generi, autori…) e toglierà le copertine che aveva caricato.', [seriesTitle(s)]),
+    confirmLabel: tr('Reimposta'),
   });
   if (!r) return;
   try {
     await komf.resetSeries(s.libraryId, s.id, r.removeComicInfo);
-    toast({ type: 'ok', title: 'Metadati reimpostati', sub: seriesTitle(s) });
+    toast({ type: 'ok', title: tr('Metadati reimpostati'), sub: seriesTitle(s) });
     refreshView();
   } catch (err) {
     toastError(err);
@@ -407,14 +408,14 @@ export async function resetSeriesMetadata(s) {
 // ---------------------------------------------------------------- Azioni su una libreria
 export async function autoIdentifyLibrary(lib) {
   const ok = await confirmDialog({
-    title: `Identificare tutta “${lib.name}”?`,
-    message: 'Komf cercherà automaticamente i metadati di ogni serie della libreria e aggiornerà quelle che trova. Con molte serie può richiedere parecchio tempo: l\'avanzamento è in Impostazioni → Komf → Attività.',
-    confirmLabel: 'Avvia',
+    title: tr('Identificare tutta “{0}”?', [lib.name]),
+    message: tr('Komf cercherà automaticamente i metadati di ogni serie della libreria e aggiornerà quelle che trova. Con molte serie può richiedere parecchio tempo: l\'avanzamento è in Impostazioni → Komf → Attività.'),
+    confirmLabel: tr('Avvia'),
   });
   if (!ok) return;
   try {
     await komf.matchLibrary(lib.id);
-    toast({ type: 'ok', title: 'Identificazione avviata', sub: `Komf sta analizzando “${lib.name}”`, timeout: 7000, action: { label: 'Attività', fn: openKomfJobs } });
+    toast({ type: 'ok', title: tr('Identificazione avviata'), sub: tr('Komf sta analizzando “{0}”', [lib.name]), timeout: 7000, action: { label: tr('Attività'), fn: openKomfJobs } });
   } catch (err) {
     toastError(err);
   }
@@ -422,14 +423,14 @@ export async function autoIdentifyLibrary(lib) {
 
 export async function resetLibraryMetadata(lib) {
   const r = await resetDialog({
-    title: `Reimpostare i metadati di “${lib.name}”?`,
-    message: 'Komf riporterà ai valori iniziali i metadati di tutte le serie e di tutti i libri della libreria e toglierà le copertine che aveva caricato.',
-    confirmLabel: 'Reimposta tutto',
+    title: tr('Reimpostare i metadati di “{0}”?', [lib.name]),
+    message: tr('Komf riporterà ai valori iniziali i metadati di tutte le serie e di tutti i libri della libreria e toglierà le copertine che aveva caricato.'),
+    confirmLabel: tr('Reimposta tutto'),
   });
   if (!r) return;
   try {
     await komf.resetLibrary(lib.id, r.removeComicInfo);
-    toast({ type: 'ok', title: 'Metadati della libreria reimpostati', sub: lib.name });
+    toast({ type: 'ok', title: tr('Metadati della libreria reimpostati'), sub: lib.name });
     refreshView();
   } catch (err) {
     toastError(err);
@@ -449,15 +450,15 @@ async function seriesName(id) {
 function duration(job) {
   if (!job.finishedAt) return '';
   const sec = Math.max(0, Math.round((Date.parse(job.finishedAt) - Date.parse(job.startedAt)) / 1000));
-  return sec < 60 ? `${sec} s` : `${Math.floor(sec / 60)} min ${sec % 60} s`;
+  return sec < 60 ? `${sec} s` : tr('{0} min {1} s', [Math.floor(sec / 60), sec % 60]);
 }
 
 export function openKomfJobs() {
   const back = document.createElement('div');
   back.className = 'modal-backdrop';
-  back.innerHTML = `<div class="modal komf-modal" role="dialog" aria-label="Attività di Komf">
-    <div class="komf-head"><h3>Attività di Komf</h3><button class="icon-btn sm" data-refresh title="Aggiorna">${icon('refresh')}</button><button class="icon-btn sm" data-close title="Chiudi">${icon('close')}</button></div>
-    <p>Le ultime identificazioni eseguite da Komf, anche quelle avviate da Komga web o in automatico.</p>
+  back.innerHTML = `<div class="modal komf-modal" role="dialog" aria-label="${tr('Attività di Komf')}">
+    <div class="komf-head"><h3>${tr('Attività di Komf')}</h3><button class="icon-btn sm" data-refresh title="${tr('Aggiorna')}">${icon('refresh')}</button><button class="icon-btn sm" data-close title="${tr('Chiudi')}">${icon('close')}</button></div>
+    <p>${tr('Le ultime identificazioni eseguite da Komf, anche quelle avviate da Komga web o in automatico.')}</p>
     <div class="komf-jobs"><div class="loader"><div class="spinner"></div></div></div>
   </div>`;
   const listEl = back.querySelector('.komf-jobs');
@@ -479,7 +480,7 @@ export function openKomfJobs() {
       if (!alive) return;
       const jobs = (page?.content || []).sort((a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt));
       if (!jobs.length) {
-        listEl.innerHTML = emptyState({ iconName: 'wand', title: 'Nessuna attività', text: 'Qui compariranno le identificazioni eseguite da Komf.' });
+        listEl.innerHTML = emptyState({ iconName: 'wand', title: tr('Nessuna attività'), text: tr('Qui compariranno le identificazioni eseguite da Komf.') });
         return;
       }
       const names = await Promise.all(jobs.map((j) => seriesName(j.seriesId)));
@@ -487,8 +488,8 @@ export function openKomfJobs() {
       listEl.innerHTML = jobs.map((j, i) => {
         const cls = j.status === 'RUNNING' ? 'run' : j.status === 'FAILED' ? 'err' : 'ok';
         const ico = j.status === 'RUNNING' ? '<span class="spinner"></span>' : icon(j.status === 'FAILED' ? 'alert' : 'check');
-        const label = j.status === 'RUNNING' ? 'In corso' : j.status === 'FAILED' ? 'Non riuscita' : 'Completata';
-        const name = names[i] ? `<a href="#/series/${esc(j.seriesId)}" data-close>${esc(names[i])}</a>` : `<b>Serie ${esc(j.seriesId)}</b>`;
+        const label = j.status === 'RUNNING' ? tr('In corso') : j.status === 'FAILED' ? tr('Non riuscita') : tr('Completata');
+        const name = names[i] ? `<a href="#/series/${esc(j.seriesId)}" data-close>${esc(names[i])}</a>` : `<b>${tr('Serie {0}', [esc(j.seriesId)])}</b>`;
         const d = duration(j);
         return `<div class="komf-job ${cls}">${ico}<div class="grow">${name}<small>${label} · ${timeAgo(j.startedAt)}${d ? ` · ${d}` : ''}</small>${j.status === 'FAILED' && j.message ? `<small class="msg">${esc(jobMessage(j.message))}</small>` : ''}</div></div>`;
       }).join('');
@@ -513,16 +514,16 @@ export async function checkKomf() {
   try {
     const c = await komf.connected();
     if (!c?.success) {
-      return { ok: false, message: `Komf risponde ma non riesce a collegarsi a Komga${c?.errorMessage ? `: ${c.errorMessage}` : c?.httpStatusCode ? ` (errore ${c.httpStatusCode})` : ''}.` };
+      return { ok: false, message: tr('Komf risponde ma non riesce a collegarsi a Komga{0}.', [c?.errorMessage ? `: ${c.errorMessage}` : c?.httpStatusCode ? tr('(errore {0})', [c.httpStatusCode]) : '']) };
     }
     const libs = await komf.libraries().catch(() => null);
     if (Array.isArray(libs) && libs.length && state.libraries.length) {
       const ours = new Set(state.libraries.map((l) => l.id));
       if (!libs.some((l) => ours.has(l.id?.value ?? l.id))) {
-        return { ok: false, message: 'Komf è collegato a un altro server Komga: le sue librerie non corrispondono a quelle di questo server.' };
+        return { ok: false, message: tr('Komf è collegato a un altro server Komga: le sue librerie non corrispondono a quelle di questo server.') };
       }
     }
-    return { ok: true, message: `Collegato${Array.isArray(libs) ? ` · Komf vede ${plural(libs.length, 'libreria', 'librerie')}` : ''}` };
+    return { ok: true, message: tr('Collegato') + (Array.isArray(libs) ? ' ' + tr('· Komf vede {0}', [plural(libs.length, 'libreria', 'librerie')]) : '') };
   } catch (err) {
     return { ok: false, message: err.message };
   }
@@ -532,23 +533,23 @@ export function komfSettingsCard() {
   const url = komfUrl();
   return `
     <div class="set-card" id="komf-card">
-      <h3>${icon('wand')}Komf — metadati automatici</h3>
-      <div class="set-row"><div class="label"><b>Indirizzo di Komf</b><small>Komf cerca trama, generi, autori e copertine su MangaUpdates, AniList, MangaDex, MyAnimeList e altri siti e li salva in Komga. Di solito è sullo stesso computer di Komga, porta 8085.</small></div></div>
+      <h3>${icon('wand')}${tr('Komf — metadati automatici')}</h3>
+      <div class="set-row"><div class="label"><b>${tr('Indirizzo di Komf')}</b><small>${tr('Komf cerca trama, generi, autori e copertine su MangaUpdates, AniList, MangaDex, MyAnimeList e altri siti e li salva in Komga. Di solito è sullo stesso computer di Komga, porta 8085.')}</small></div></div>
       <form class="komf-url-row" id="komf-form" autocomplete="off">
         <input class="input" name="url" placeholder="http://192.168.1.10:8085" value="${esc(url)}" spellcheck="false" inputmode="url">
-        <button class="btn primary" type="submit">Salva</button>
-        ${url ? '<button class="btn" type="button" id="komf-remove">Rimuovi</button>' : ''}
+        <button class="btn primary" type="submit">${tr('Salva')}</button>
+        ${url ? `<button class="btn" type="button" id="komf-remove">${tr('Rimuovi')}</button>` : ''}
       </form>
       ${url ? `
       <div class="set-row">
-        <div class="label"><b>Stato</b><small class="komf-status" id="komf-status"><span class="dot"></span><span>Verifica in corso…</span></small></div>
+        <div class="label"><b>${tr('Stato')}</b><small class="komf-status" id="komf-status"><span class="dot"></span><span>${tr('Verifica in corso…')}</span></small></div>
         <div class="komf-actions">
-          <button class="btn sm" id="komf-check">${icon('refresh')}Verifica</button>
-          <button class="btn sm" id="komf-jobs">${icon('activity')}Attività</button>
-          <button class="btn sm" id="komf-open">${icon('external')}Apri Komf</button>
+          <button class="btn sm" id="komf-check">${icon('refresh')}${tr('Verifica')}</button>
+          <button class="btn sm" id="komf-jobs">${icon('activity')}${tr('Attività')}</button>
+          <button class="btn sm" id="komf-open">${icon('external')}${tr('Apri Komf')}</button>
         </div>
       </div>
-      <div class="set-row"><div class="label"><small>Le funzioni di Komf sono nel menu <b class="inline">⋯</b> di ogni serie (Identifica, Identificazione automatica, Reimposta metadati) e di ogni libreria. Le impostazioni di Komf (siti da usare, lingua, cosa aggiornare) si cambiano dalla sua interfaccia web: «Apri Komf».</small></div></div>` : ''}
+      <div class="set-row"><div class="label"><small>${tr('Le funzioni di Komf sono nel menu')} <b class="inline">⋯</b> ${tr('di ogni serie (Identifica, Identificazione automatica, Reimposta metadati) e di ogni libreria. Le impostazioni di Komf (siti da usare, lingua, cosa aggiornare) si cambiano dalla sua interfaccia web: «Apri Komf».')}</small></div></div>` : ''}
     </div>`;
 }
 
@@ -559,7 +560,7 @@ export function bindKomfSettings(el, ctx) {
     e.preventDefault();
     try {
       const saved = await setKomfUrl(form.url.value.trim());
-      toast({ type: 'ok', title: saved ? 'Komf collegato' : 'Komf rimosso', sub: saved || '' });
+      toast({ type: 'ok', title: saved ? tr('Komf collegato') : tr('Komf rimosso'), sub: saved || '' });
       ctx.rerender();
     } catch (err) {
       toastError(err);
@@ -568,7 +569,7 @@ export function bindKomfSettings(el, ctx) {
   el.querySelector('#komf-remove')?.addEventListener('click', async () => {
     try {
       await setKomfUrl('');
-      toast({ type: 'ok', title: 'Komf rimosso' });
+      toast({ type: 'ok', title: tr('Komf rimosso') });
       ctx.rerender();
     } catch (err) {
       toastError(err);
@@ -578,7 +579,7 @@ export function bindKomfSettings(el, ctx) {
   if (!statusEl) return;
   const check = async () => {
     statusEl.className = 'komf-status';
-    statusEl.lastElementChild.textContent = 'Verifica in corso…';
+    statusEl.lastElementChild.textContent = tr('Verifica in corso…');
     const r = await checkKomf();
     if (!ctx.alive()) return;
     statusEl.className = `komf-status ${r.ok ? 'ok' : 'err'}`;

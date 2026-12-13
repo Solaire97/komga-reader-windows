@@ -1,4 +1,5 @@
 // Azioni comuni su libri e serie (menu contestuali, segna come letto, lettura rapida).
+import { tr, setLanguage } from './i18n.js';
 import { api } from './api.js';
 import { call } from './host.js';
 import { prefs, savePrefs } from './state.js';
@@ -20,10 +21,18 @@ export function setAnonymous(on) {
   window.dispatchEvent(new CustomEvent('kr:anon-changed'));
   toast({
     iconName: 'incognito',
-    title: on ? 'Lettura anonima attiva' : 'Lettura anonima disattivata',
-    sub: on ? 'L\'avanzamento non viene salvato su Komga e i libri non vengono segnati come letti.' : 'L\'avanzamento torna a sincronizzarsi con Komga.',
+    title: on ? tr('Lettura anonima attiva') : tr('Lettura anonima disattivata'),
+    sub: on ? tr('L\'avanzamento non viene salvato su Komga e i libri non vengono segnati come letti.') : tr('L\'avanzamento torna a sincronizzarsi con Komga.'),
     timeout: 6000,
   });
+}
+
+/** Cambia la lingua dell'interfaccia ('auto' segue quella del sistema); l'app e la pagina di accesso si ridisegnano. */
+export function changeLanguage(pref) {
+  prefs.lang = pref;
+  setLanguage(pref);
+  savePrefs();
+  window.dispatchEvent(new CustomEvent('kr:lang-changed'));
 }
 
 export function readBook(id, { page, rl, incognito } = {}) {
@@ -47,7 +56,7 @@ export async function readSeries(seriesId) {
     const page = await api.seriesBooks(seriesId, { unpaged: true, sort: 'metadata.numberSort,asc' });
     const target = pickBookToRead(page.content || []);
     if (!target) {
-      toast({ title: 'Questa serie non contiene libri' });
+      toast({ title: tr('Questa serie non contiene libri') });
       return;
     }
     readBook(target.id);
@@ -60,7 +69,7 @@ export async function markBook(b, read) {
   try {
     if (read) await api.markBookRead(b.id);
     else await api.markBookUnread(b.id);
-    toast({ type: 'ok', title: read ? 'Segnato come letto' : 'Segnato come non letto', sub: bookTitle(b) });
+    toast({ type: 'ok', title: read ? tr('Segnato come letto') : tr('Segnato come non letto'), sub: bookTitle(b) });
     refreshView();
   } catch (err) {
     toastError(err);
@@ -69,18 +78,18 @@ export async function markBook(b, read) {
 
 export async function markSeries(s, read) {
   const ok = await confirmDialog({
-    title: read ? 'Segnare tutta la serie come letta?' : 'Segnare tutta la serie come non letta?',
+    title: read ? tr('Segnare tutta la serie come letta?') : tr('Segnare tutta la serie come non letta?'),
     message: read
-      ? `Tutti i libri di “${seriesTitle(s)}” verranno segnati come letti.`
-      : `L'avanzamento di lettura di tutti i libri di “${seriesTitle(s)}” verrà azzerato.`,
-    confirmLabel: read ? 'Segna come letta' : 'Azzera avanzamento',
+      ? tr('Tutti i libri di “{0}” verranno segnati come letti.', [seriesTitle(s)])
+      : tr('L\'avanzamento di lettura di tutti i libri di “{0}” verrà azzerato.', [seriesTitle(s)]),
+    confirmLabel: read ? tr('Segna come letta') : tr('Azzera avanzamento'),
     danger: !read,
   });
   if (!ok) return;
   try {
     if (read) await api.markSeriesRead(s.id);
     else await api.markSeriesUnread(s.id);
-    toast({ type: 'ok', title: read ? 'Serie segnata come letta' : 'Avanzamento azzerato', sub: seriesTitle(s) });
+    toast({ type: 'ok', title: read ? tr('Serie segnata come letta') : tr('Avanzamento azzerato'), sub: seriesTitle(s) });
     refreshView();
   } catch (err) {
     toastError(err);
@@ -92,18 +101,18 @@ export function openBookMenu(anchor, b, { rl } = {}) {
   const inProgress = rp && !rp.completed;
   openMenu(anchor, [
     { title: bookTitle(b) },
-    { icon: 'play', label: inProgress ? `Continua (pagina ${rp.page})` : 'Leggi', onClick: () => readBook(b.id, { rl }) },
-    ...(rp ? [{ icon: 'refresh', label: 'Leggi dall\'inizio', onClick: () => readBook(b.id, { page: 1, rl }) }] : []),
-    ...(prefs.anonymous ? [] : [{ icon: 'incognito', label: 'Leggi in modo anonimo', onClick: () => readBook(b.id, { rl, incognito: true }) }]),
+    { icon: 'play', label: inProgress ? tr('Continua (pagina {0})', [rp.page]) : tr('Leggi'), onClick: () => readBook(b.id, { rl }) },
+    ...(rp ? [{ icon: 'refresh', label: tr('Leggi dall\'inizio'), onClick: () => readBook(b.id, { page: 1, rl }) }] : []),
+    ...(prefs.anonymous ? [] : [{ icon: 'incognito', label: tr('Leggi in modo anonimo'), onClick: () => readBook(b.id, { rl, incognito: true }) }]),
     '-',
     rp?.completed
-      ? { icon: 'eyeOff', label: 'Segna come non letto', onClick: () => markBook(b, false) }
-      : { icon: 'check', label: 'Segna come letto', onClick: () => markBook(b, true) },
-    ...(rp && !rp.completed ? [{ icon: 'eyeOff', label: 'Azzera avanzamento', onClick: () => markBook(b, false) }] : []),
+      ? { icon: 'eyeOff', label: tr('Segna come non letto'), onClick: () => markBook(b, false) }
+      : { icon: 'check', label: tr('Segna come letto'), onClick: () => markBook(b, true) },
+    ...(rp && !rp.completed ? [{ icon: 'eyeOff', label: tr('Azzera avanzamento'), onClick: () => markBook(b, false) }] : []),
     '-',
-    { icon: 'info', label: 'Dettagli libro', onClick: () => go(`#/book/${b.id}`) },
-    { icon: 'library', label: 'Vai alla serie', onClick: () => go(`#/series/${b.seriesId}`) },
-    { icon: 'download', label: 'Scarica file', onClick: () => downloadBook(b) },
+    { icon: 'info', label: tr('Dettagli libro'), onClick: () => go(`#/book/${b.id}`) },
+    { icon: 'library', label: tr('Vai alla serie'), onClick: () => go(`#/series/${b.seriesId}`) },
+    { icon: 'download', label: tr('Scarica file'), onClick: () => downloadBook(b) },
   ]);
 }
 
@@ -112,19 +121,19 @@ export function openSeriesMenu(anchor, s) {
   const anyRead = (s.booksReadCount || 0) + (s.booksInProgressCount || 0) > 0;
   openMenu(anchor, [
     { title: seriesTitle(s) },
-    { icon: 'play', label: anyRead && !allRead ? 'Continua a leggere' : 'Leggi', onClick: () => readSeries(s.id) },
-    { icon: 'info', label: 'Apri la serie', onClick: () => go(`#/series/${s.id}`) },
+    { icon: 'play', label: anyRead && !allRead ? tr('Continua a leggere') : tr('Leggi'), onClick: () => readSeries(s.id) },
+    { icon: 'info', label: tr('Apri la serie'), onClick: () => go(`#/series/${s.id}`) },
     '-',
-    ...(!allRead ? [{ icon: 'check', label: 'Segna serie come letta', onClick: () => markSeries(s, true) }] : []),
-    ...(anyRead ? [{ icon: 'eyeOff', label: 'Segna serie come non letta', onClick: () => markSeries(s, false) }] : []),
+    ...(!allRead ? [{ icon: 'check', label: tr('Segna serie come letta'), onClick: () => markSeries(s, true) }] : []),
+    ...(anyRead ? [{ icon: 'eyeOff', label: tr('Segna serie come non letta'), onClick: () => markSeries(s, false) }] : []),
     '-',
-    { icon: 'download', label: 'Scarica serie (.zip)', onClick: () => downloadSeries(s) },
+    { icon: 'download', label: tr('Scarica serie (.zip)'), onClick: () => downloadSeries(s) },
     ...(komfEnabled() ? [
       '-',
-      { title: 'Metadati · Komf' },
-      { icon: 'search', label: 'Identifica…', onClick: () => openIdentifyDialog(s) },
-      { icon: 'wand', label: 'Identificazione automatica', onClick: () => autoIdentifySeries(s) },
-      { icon: 'undo', label: 'Reimposta metadati…', danger: true, onClick: () => resetSeriesMetadata(s) },
+      { title: tr('Metadati · Komf') },
+      { icon: 'search', label: tr('Identifica…'), onClick: () => openIdentifyDialog(s) },
+      { icon: 'wand', label: tr('Identificazione automatica'), onClick: () => autoIdentifySeries(s) },
+      { icon: 'undo', label: tr('Reimposta metadati…'), danger: true, onClick: () => resetSeriesMetadata(s) },
     ] : []),
   ]);
 }

@@ -1,3 +1,4 @@
+import { tr, trn } from './i18n.js';
 // Ponte verso l'applicazione nativa: Windows (WPF + WebView2), Linux (GTK + WebKitGTK) o Android (WebView).
 // Se la pagina gira in un normale browser (sviluppo con il server finto) usa un'implementazione di ripiego.
 
@@ -22,7 +23,7 @@ function receive(msg) {
   if (!p) return;
   pending.delete(msg.id);
   if (msg.ok) p.resolve(msg.result);
-  else p.reject(Object.assign(new Error(msg.error || 'Errore'), { code: msg.code }));
+  else p.reject(Object.assign(new Error(trn(msg.error) || tr('Errore')), { code: msg.code }));
 }
 
 if (webview) webview.addEventListener('message', (e) => receive(e.data));
@@ -30,6 +31,8 @@ if (webview) webview.addEventListener('message', (e) => receive(e.data));
 if (android || linux) window.__krNative = { receive };
 
 function emit(event, data) {
+  // I messaggi degli eventi nativi sono in italiano: si traducono qui, una volta sola.
+  if (data && typeof data === 'object' && typeof data.message === 'string') data.message = trn(data.message);
   (listeners.get(event) || []).forEach((fn) => {
     try { fn(data); } catch (err) { console.error(err); }
   });
@@ -70,7 +73,7 @@ let shimUser = null;
 
 async function shimFetchUser() {
   const r = await fetch('/api/v2/users/me');
-  if (!r.ok) throw new Error('Email o password non corretti.');
+  if (!r.ok) throw new Error(tr('Email o password non corretti.'));
   return r.json();
 }
 
@@ -94,7 +97,7 @@ async function shim(method, args) {
     case 'connect': {
       shimUser = await shimFetchUser();
       shimConnected = true;
-      const profile = { id: args.profileId || Math.random().toString(36).slice(2), name: args.name || 'Server di prova', url: args.url, authType: args.authType, username: args.username, insecure: !!args.insecure, hasSecret: true };
+      const profile = { id: args.profileId || Math.random().toString(36).slice(2), name: args.name || tr('Server di prova'), url: args.url, authType: args.authType, username: args.username, insecure: !!args.insecure, hasSecret: true };
       s.profiles = [profile, ...s.profiles.filter((p) => p.id !== profile.id)];
       s.activeProfileId = profile.id;
       shimSave(s);
@@ -120,7 +123,7 @@ async function shim(method, args) {
     case 'setKomfUrl': {
       // Nel browser il server di prova risponde anche alle richieste /komf/…
       const p = s.profiles.find((x) => x.id === s.activeProfileId);
-      if (!p) throw new Error('Non connesso a nessun server.');
+      if (!p) throw new Error(tr('Non connesso a nessun server.'));
       let u = String(args.url || '').trim().replace(/\/+$/, '');
       if (u && !/^https?:\/\//i.test(u)) u = `http://${u}`;
       p.komfUrl = u || null;

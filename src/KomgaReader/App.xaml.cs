@@ -25,8 +25,10 @@ public partial class App : Application
     {
         Log.Error("Errore dell'interfaccia", e.Exception);
         MessageBox.Show(
-            "Si è verificato un errore imprevisto:\n\n" + e.Exception.Message +
-            "\n\nDettagli nel file di log:\n" + Log.FilePath,
+            Loc.Pick("Si è verificato un errore imprevisto:", "An unexpected error occurred:", "Se ha producido un error inesperado:") +
+            "\n\n" + e.Exception.Message +
+            "\n\n" + Loc.Pick("Dettagli nel file di log:", "Details in the log file:", "Detalles en el archivo de registro:") +
+            "\n" + Log.FilePath,
             "Komga Reader", MessageBoxButton.OK, MessageBoxImage.Error);
         e.Handled = true;
     }

@@ -1,4 +1,5 @@
 // Schermate principali dell'applicazione.
+import { tr, LANGUAGES } from './i18n.js';
 import { api, img } from './api.js';
 import { call, platform } from './host.js';
 import { state, prefs, savePrefs, ACCENTS, applyAppearance, resetReaderDefaults, pinnedLibraries, unpinnedLibraries } from './state.js';
@@ -7,7 +8,7 @@ import {
   seriesCard, bookCard, collectionCard, readlistCard, shelf, skeletonCards, emptyState, loader, errorState, toast, toastError,
   infiniteList, downloadBook, downloadSeries, confirmDialog, objCache, openReorderLibraries,
 } from './ui.js';
-import { readBook, readSeries, markBook, markSeries, pickBookToRead, openBookMenu, openSeriesMenu, go, setAnonymous } from './actions.js';
+import { readBook, readSeries, markBook, markSeries, pickBookToRead, openBookMenu, openSeriesMenu, go, setAnonymous, changeLanguage } from './actions.js';
 import { komfSettingsCard, bindKomfSettings } from './komf.js';
 import { updateSettingsCard, bindUpdateSettings, bindLoginUpdate, RELEASES_URL } from './update.js';
 
@@ -17,12 +18,12 @@ const main = () => document.getElementById('main');
 // ====================================================================== HOME
 export async function homeView(el, params, ctx) {
   if (state.libraries.length && !pinnedLibraries().length) {
-    el.innerHTML = emptyState({ iconName: 'pinOff', title: 'Nessuna libreria bloccata', text: 'Tutte le librerie sono nel gruppo «Di più». Puoi bloccarne una dal menu a 3 punti accanto al suo nome, o dal pannello Riordina.', action: '<button class="btn primary" id="reorder-libs">Riordina le librerie</button>' });
+    el.innerHTML = emptyState({ iconName: 'pinOff', title: tr('Nessuna libreria bloccata'), text: tr('Tutte le librerie sono nel gruppo «Di più». Puoi bloccarne una dal menu a 3 punti accanto al suo nome, o dal pannello Riordina.'), action: `<button class="btn primary" id="reorder-libs">${tr('Riordina le librerie')}</button>` });
     el.querySelector('#reorder-libs').addEventListener('click', openReorderLibraries);
     return;
   }
   el.innerHTML = `<div id="hero-slot"><div class="hero" style="min-height:300px;background:var(--surface)"></div></div>
-    <section class="shelf"><div class="shelf-head"><h2>Caricamento…</h2></div><div class="shelf-track">${skeletonCards(9)}</div></section>`;
+    <section class="shelf"><div class="shelf-head"><h2>${tr('Caricamento…')}</h2></div><div class="shelf-track">${skeletonCards(9)}</div></section>`;
 
   const opts = { size: 24 };
   const settled = await Promise.allSettled([
@@ -42,7 +43,7 @@ export async function homeView(el, params, ctx) {
   }
 
   if (!state.libraries.length) {
-    el.innerHTML = emptyState({ iconName: 'library', title: 'Nessuna libreria disponibile', text: 'Il tuo account non ha accesso a nessuna libreria, oppure il server non ne contiene ancora. Aggiungile dall\'interfaccia web di Komga.', action: `<button class="btn" data-action="open-server">${icon('external')}Apri Komga nel browser</button>` });
+    el.innerHTML = emptyState({ iconName: 'library', title: tr('Nessuna libreria disponibile'), text: tr('Il tuo account non ha accesso a nessuna libreria, oppure il server non ne contiene ancora. Aggiungile dall\'interfaccia web di Komga.'), action: `<button class="btn" data-action="open-server">${icon('external')}${tr('Apri Komga nel browser')}</button>` });
     return;
   }
 
@@ -57,13 +58,13 @@ export async function homeView(el, params, ctx) {
       <div class="hero-inner">
         <a href="#/book/${b.id}"><img class="hero-cover" src="${img.book(b)}" alt=""></a>
         <div class="hero-text">
-          <div class="eyebrow">Riprendi da dove eri rimasto</div>
+          <div class="eyebrow">${tr('Riprendi da dove eri rimasto')}</div>
           <h2>${esc(b.seriesTitle)}</h2>
-          <div class="sub">${bookNumber(b) && !b.oneshot ? `#${esc(bookNumber(b))} · ` : ''}${esc(bookTitle(b))} · letto ${timeAgo(b.readProgress?.readDate || b.readProgress?.lastModified)}</div>
-          <div class="hero-progress"><div class="bar"><i style="width:${pct}%"></i></div><span>Pagina ${b.readProgress?.page} di ${pages}</span></div>
+          <div class="sub">${bookNumber(b) && !b.oneshot ? `#${esc(bookNumber(b))} · ` : ''}${tr('{0} · letto {1}', [esc(bookTitle(b)), timeAgo(b.readProgress?.readDate || b.readProgress?.lastModified)])}</div>
+          <div class="hero-progress"><div class="bar"><i style="width:${pct}%"></i></div><span>${tr('Pagina {0} di {1}', [b.readProgress?.page, pages])}</span></div>
           <div class="hero-actions">
-            <button class="btn primary lg" data-action="read-book" data-id="${b.id}">${icon('play')}Continua a leggere</button>
-            <a class="btn lg" href="#/series/${b.seriesId}">${icon('library')}Vai alla serie</a>
+            <button class="btn primary lg" data-action="read-book" data-id="${b.id}">${icon('play')}${tr('Continua a leggere')}</button>
+            <a class="btn lg" href="#/series/${b.seriesId}">${icon('library')}${tr('Vai alla serie')}</a>
           </div>
         </div>
       </div>
@@ -77,13 +78,13 @@ export async function homeView(el, params, ctx) {
       <div class="hero-inner">
         <a href="#/series/${s.id}"><img class="hero-cover" src="${img.series(s)}" alt=""></a>
         <div class="hero-text">
-          <div class="eyebrow">Novità nella tua libreria</div>
+          <div class="eyebrow">${tr('Novità nella tua libreria')}</div>
           <h2>${esc(seriesTitle(s))}</h2>
           <div class="sub">${plural(s.booksCount, 'libro', 'libri')}${STATUS[s.metadata?.status] ? ` · ${STATUS[s.metadata.status]}` : ''}</div>
           ${s.metadata?.summary || s.booksMetadata?.summary ? `<p>${esc(s.metadata.summary || s.booksMetadata.summary)}</p>` : ''}
           <div class="hero-actions">
-            <button class="btn primary lg" data-action="read-series" data-id="${s.id}">${icon('play')}Inizia a leggere</button>
-            <a class="btn lg" href="#/series/${s.id}">${icon('info')}Dettagli</a>
+            <button class="btn primary lg" data-action="read-series" data-id="${s.id}">${icon('play')}${tr('Inizia a leggere')}</button>
+            <a class="btn lg" href="#/series/${s.id}">${icon('info')}${tr('Dettagli')}</a>
           </div>
         </div>
       </div>
@@ -91,14 +92,14 @@ export async function homeView(el, params, ctx) {
   }
 
   const shelves = [];
-  if (keep.length) shelves.push(shelf({ title: 'Continua a leggere', iconName: 'bookmark', body: keep.map((b, i) => bookCard(b, i, { showSeries: true })).join('') }));
-  if (deck.length) shelves.push(shelf({ title: 'Prossimi da leggere', iconName: 'flame', body: deck.map((b, i) => bookCard(b, i, { showSeries: true })).join('') }));
-  if (latest.length) shelves.push(shelf({ title: 'Libri aggiunti di recente', iconName: 'sparkle', body: latest.map((b, i) => bookCard(b, i, { showSeries: true })).join('') }));
-  if (newSeries.length) shelves.push(shelf({ title: 'Nuove serie', iconName: 'library', moreHref: '#/libraries/all?sort=createdDate,desc', body: newSeries.map((s, i) => seriesCard(s, i)).join('') }));
-  if (updated.length) shelves.push(shelf({ title: 'Serie aggiornate', iconName: 'refresh', moreHref: '#/libraries/all?sort=lastModifiedDate,desc', body: updated.map((s, i) => seriesCard(s, i)).join('') }));
-  if (recent.length) shelves.push(shelf({ title: 'Letti di recente', iconName: 'clock', body: recent.map((b, i) => bookCard(b, i, { showSeries: true })).join('') }));
+  if (keep.length) shelves.push(shelf({ title: tr('Continua a leggere'), iconName: 'bookmark', body: keep.map((b, i) => bookCard(b, i, { showSeries: true })).join('') }));
+  if (deck.length) shelves.push(shelf({ title: tr('Prossimi da leggere'), iconName: 'flame', body: deck.map((b, i) => bookCard(b, i, { showSeries: true })).join('') }));
+  if (latest.length) shelves.push(shelf({ title: tr('Libri aggiunti di recente'), iconName: 'sparkle', body: latest.map((b, i) => bookCard(b, i, { showSeries: true })).join('') }));
+  if (newSeries.length) shelves.push(shelf({ title: tr('Nuove serie'), iconName: 'library', moreHref: '#/libraries/all?sort=createdDate,desc', body: newSeries.map((s, i) => seriesCard(s, i)).join('') }));
+  if (updated.length) shelves.push(shelf({ title: tr('Serie aggiornate'), iconName: 'refresh', moreHref: '#/libraries/all?sort=lastModifiedDate,desc', body: updated.map((s, i) => seriesCard(s, i)).join('') }));
+  if (recent.length) shelves.push(shelf({ title: tr('Letti di recente'), iconName: 'clock', body: recent.map((b, i) => bookCard(b, i, { showSeries: true })).join('') }));
 
-  el.innerHTML = hero + (shelves.join('') || emptyState({ iconName: 'book', title: 'La tua libreria è vuota', text: 'Quando Komga avrà analizzato dei libri li troverai qui.' }));
+  el.innerHTML = hero + (shelves.join('') || emptyState({ iconName: 'book', title: tr('La tua libreria è vuota'), text: tr('Quando Komga avrà analizzato dei libri li troverai qui.') }));
 }
 
 // ====================================================================== LIBRERIA
@@ -117,7 +118,7 @@ export async function libraryView(el, params, ctx) {
   const id = params.id;
   const lib = id === 'all' ? null : state.libraries.find((l) => l.id === id);
   if (id !== 'all' && !lib) {
-    el.innerHTML = emptyState({ iconName: 'alert', title: 'Libreria non trovata' });
+    el.innerHTML = emptyState({ iconName: 'alert', title: tr('Libreria non trovata') });
     return;
   }
   const tab = params.query.get('tab') || 'series';
@@ -126,33 +127,33 @@ export async function libraryView(el, params, ctx) {
   for (const k of ['genre', 'tag', 'publisher', 'author']) if (params.query.get(k)) extra[k] = params.query.get(k);
   const sortOverride = params.query.get('sort');
   const sort = sortOverride || f.sort;
-  const extraChips = Object.entries(extra).map(([k, v]) => `<a class="chip accent" href="#/libraries/${id}" title="Rimuovi filtro">${esc({ genre: 'Genere', tag: 'Tag', publisher: 'Editore', author: 'Autore' }[k])}: ${esc(v)} ${icon('close')}</a>`).join('');
+  const extraChips = Object.entries(extra).map(([k, v]) => `<a class="chip accent" href="#/libraries/${id}" title="${tr('Rimuovi filtro')}">${esc({ genre: tr('Genere'), tag: tr('Tag'), publisher: tr('Editore'), author: tr('Autore') }[k])}: ${esc(v)} ${icon('close')}</a>`).join('');
   const base = `#/libraries/${id}`;
 
   el.innerHTML = `
     <div class="page-head">
       <div class="grow">
-        <div class="eyebrow">${lib ? (unpinnedLibraries().some((l) => l.id === lib.id) ? 'Libreria · in «Di più»' : 'Libreria') : (unpinnedLibraries().length ? 'Librerie bloccate' : 'Tutte le librerie')}</div>
-        <h1>${esc(lib ? lib.name : 'La tua collezione')}<span class="count-pill" id="lib-count">…</span></h1>
+        <div class="eyebrow">${lib ? (unpinnedLibraries().some((l) => l.id === lib.id) ? tr('Libreria · in «Di più»') : tr('Libreria')) : (unpinnedLibraries().length ? tr('Librerie bloccate') : tr('Tutte le librerie'))}</div>
+        <h1>${esc(lib ? lib.name : tr('La tua collezione'))}<span class="count-pill" id="lib-count">…</span></h1>
       </div>
       <div class="segmented">
-        <button class="${tab === 'series' ? 'on' : ''}" data-tab="series">${icon('library')}Serie</button>
-        <button class="${tab === 'collections' ? 'on' : ''}" data-tab="collections">${icon('stack')}Collezioni</button>
-        <button class="${tab === 'readlists' ? 'on' : ''}" data-tab="readlists">${icon('list')}Liste di lettura</button>
+        <button class="${tab === 'series' ? 'on' : ''}" data-tab="series">${icon('library')}${tr('Serie')}</button>
+        <button class="${tab === 'collections' ? 'on' : ''}" data-tab="collections">${icon('stack')}${tr('Collezioni')}</button>
+        <button class="${tab === 'readlists' ? 'on' : ''}" data-tab="readlists">${icon('list')}${tr('Liste di lettura')}</button>
       </div>
-      ${state.isAdmin && lib ? `<button class="btn" id="scan-btn" title="Cerca nuovi file nella libreria">${icon('refresh')}Scansiona</button>` : ''}
+      ${state.isAdmin && lib ? `<button class="btn" id="scan-btn" title="${tr('Cerca nuovi file nella libreria')}">${icon('refresh')}${tr('Scansiona')}</button>` : ''}
     </div>
     ${tab === 'series' ? `
     <div class="toolbar">
-      <div class="filter-chips">${READ_FILTERS.map(([v, l]) => `<button class="chip${f.read === v ? ' on' : ''}" data-read="${v}">${l}</button>`).join('')}</div>
+      <div class="filter-chips">${READ_FILTERS.map(([v, l]) => `<button class="chip${f.read === v ? ' on' : ''}" data-read="${v}">${tr(l)}</button>`).join('')}</div>
       ${extraChips}
       <div class="grow"></div>
-      <select class="select" id="status-sel" title="Stato della serie">
-        <option value="">Qualsiasi stato</option>
+      <select class="select" id="status-sel" title="${tr('Stato della serie')}">
+        <option value="">${tr('Qualsiasi stato')}</option>
         ${Object.entries(STATUS).map(([k, v]) => `<option value="${k}" ${f.status === k ? 'selected' : ''}>${v}</option>`).join('')}
       </select>
-      <select class="select" id="sort-sel" title="Ordinamento">
-        ${SERIES_SORTS.map(([k, v]) => `<option value="${k}" ${sort === k ? 'selected' : ''}>${v}</option>`).join('')}
+      <select class="select" id="sort-sel" title="${tr('Ordinamento')}">
+        ${SERIES_SORTS.map(([k, v]) => `<option value="${k}" ${sort === k ? 'selected' : ''}>${tr(v)}</option>`).join('')}
       </select>
     </div>` : '<div style="height:6px"></div>'}
     <div class="grid" id="grid">${skeletonCards(18)}</div>
@@ -169,7 +170,7 @@ export async function libraryView(el, params, ctx) {
   el.querySelector('#scan-btn')?.addEventListener('click', async () => {
     try {
       await api.scanLibrary(lib.id);
-      toast({ type: 'ok', title: 'Scansione avviata', sub: `Komga sta analizzando “${lib.name}”` });
+      toast({ type: 'ok', title: tr('Scansione avviata'), sub: tr('Komga sta analizzando “{0}”', [lib.name]) });
     } catch (err) { toastError(err); }
   });
 
@@ -182,15 +183,15 @@ export async function libraryView(el, params, ctx) {
   if (tab === 'collections') {
     fetchPage = (page) => api.collections({ ...libParam, page, size: PAGE_SIZE });
     render = collectionCard;
-    emptyMsg = { iconName: 'stack', title: 'Nessuna collezione', text: 'Le collezioni raggruppano serie correlate. Puoi crearle dall\'interfaccia web di Komga.' };
+    emptyMsg = { iconName: 'stack', title: tr('Nessuna collezione'), text: tr('Le collezioni raggruppano serie correlate. Puoi crearle dall\'interfaccia web di Komga.') };
   } else if (tab === 'readlists') {
     fetchPage = (page) => api.readlists({ ...libParam, page, size: PAGE_SIZE });
     render = readlistCard;
-    emptyMsg = { iconName: 'list', title: 'Nessuna lista di lettura', text: 'Le liste di lettura definiscono un ordine di lettura tra libri di serie diverse.' };
+    emptyMsg = { iconName: 'list', title: tr('Nessuna lista di lettura'), text: tr('Le liste di lettura definiscono un ordine di lettura tra libri di serie diverse.') };
   } else {
     fetchPage = (page) => api.series({ ...libParam, ...extra, read_status: f.read, status: f.status, sort, deleted: false, page, size: PAGE_SIZE });
     render = seriesCard;
-    emptyMsg = { iconName: 'search', title: 'Nessuna serie trovata', text: f.read || f.status || Object.keys(extra).length ? 'Prova a cambiare i filtri.' : 'Questa libreria non contiene ancora serie.' };
+    emptyMsg = { iconName: 'search', title: tr('Nessuna serie trovata'), text: f.read || f.status || Object.keys(extra).length ? tr('Prova a cambiare i filtri.') : tr('Questa libreria non contiene ancora serie.') };
   }
   const list = infiniteList({
     container: grid, sentinel: el.querySelector('#sentinel'), root: main(), fetchPage, render,
@@ -229,15 +230,15 @@ export async function seriesView(el, params, ctx) {
   if (target) {
     const rp = target.readProgress;
     const label = rp && !rp.completed
-      ? `Continua${books.length > 1 ? ` #${esc(bookNumber(target))}` : ''} · p. ${rp.page}`
-      : allRead ? 'Rileggi' : read > 0 ? `Leggi #${esc(bookNumber(target))}` : 'Inizia a leggere';
+      ? tr('Continua{0} · p. {1}', [books.length > 1 ? ` #${esc(bookNumber(target))}` : '', rp.page])
+      : allRead ? tr('Rileggi') : read > 0 ? tr('Leggi #{0}', [esc(bookNumber(target))]) : tr('Inizia a leggere');
     primary = `<button class="btn primary lg" data-action="read-book" data-id="${target.id}">${icon('play')}${label}</button>`;
   }
 
   const chips = [
     m.status && `<span class="chip ${m.status === 'ONGOING' ? 'ok' : m.status === 'ENDED' ? 'accent' : 'warn'}">${STATUS[m.status] || m.status}</span>`,
     year && `<span class="chip">${year}</span>`,
-    `<span class="chip">${s.oneshot ? 'Volume unico' : plural(total, 'libro', 'libri')}${m.totalBookCount && m.totalBookCount > total ? ` su ${m.totalBookCount}` : ''}</span>`,
+    `<span class="chip">${s.oneshot ? tr('Volume unico') : plural(total, 'libro', 'libri')}${m.totalBookCount && m.totalBookCount > total ? ` ${tr('su')} ${m.totalBookCount}` : ''}</span>`,
     m.publisher && `<a class="chip" href="#/libraries/all?publisher=${encodeURIComponent(m.publisher)}">${esc(m.publisher)}</a>`,
     m.ageRating && `<span class="chip">${m.ageRating}+</span>`,
     m.language && `<span class="chip">${esc(m.language.toUpperCase())}</span>`,
@@ -260,16 +261,16 @@ export async function seriesView(el, params, ctx) {
         <div class="crumbs">${lib ? `<a href="#/libraries/${lib.id}">${esc(lib.name)}</a>` : ''}</div>
         <h1>${esc(seriesTitle(s))}</h1>
         <div class="chips">${chips}</div>
-        ${total > 0 ? `<div class="progress-line"><div class="bar"><i style="width:${Math.round((read / total) * 100)}%"></i></div><span>${read} di ${total} letti</span></div>` : ''}
+        ${total > 0 ? `<div class="progress-line"><div class="bar"><i style="width:${Math.round((read / total) * 100)}%"></i></div><span>${tr('{0} di {1} letti', [read, total])}</span></div>` : ''}
         <div class="actions">
           ${primary}
           ${allRead
-            ? `<button class="btn lg" id="mark-unread">${icon('eyeOff')}Segna come non letta</button>`
-            : `<button class="btn lg" id="mark-read">${icon('check')}Segna come letta</button>`}
-          <button class="icon-btn outlined" id="dl-series" title="Scarica la serie (.zip)" style="width:48px;height:48px">${icon('download')}</button>
-          <button class="icon-btn outlined" id="series-more" title="Altre azioni" style="width:48px;height:48px">${icon('more')}</button>
+            ? `<button class="btn lg" id="mark-unread">${icon('eyeOff')}${tr('Segna come non letta')}</button>`
+            : `<button class="btn lg" id="mark-read">${icon('check')}${tr('Segna come letta')}</button>`}
+          <button class="icon-btn outlined" id="dl-series" title="${tr('Scarica la serie (.zip)')}" style="width:48px;height:48px">${icon('download')}</button>
+          <button class="icon-btn outlined" id="series-more" title="${tr('Altre azioni')}" style="width:48px;height:48px">${icon('more')}</button>
         </div>
-        ${summary ? `<p class="summary clamp" id="summary">${esc(summary)}</p><button class="link-btn" id="more-sum" hidden>Mostra di più</button>` : ''}
+        ${summary ? `<p class="summary clamp" id="summary">${esc(summary)}</p><button class="link-btn" id="more-sum" hidden>${tr('Mostra di più')}</button>` : ''}
         ${credits.size ? `<dl class="credits">${[...credits].map(([r, names]) => `<dt>${esc(r)}</dt><dd>${names.map(esc).join(', ')}</dd>`).join('')}</dl>` : ''}
         ${tags ? `<div class="chips" style="margin-top:18px;margin-bottom:0">${tags}</div>` : ''}
         ${links ? `<div class="chips" style="margin-top:12px;margin-bottom:0">${links}</div>` : ''}
@@ -279,15 +280,15 @@ export async function seriesView(el, params, ctx) {
   </div>
   <section class="section">
     <div class="section-head">
-      <h2>Libri<span class="count-pill">${books.length}</span></h2>
+      <h2>${tr('Libri')}<span class="count-pill">${books.length}</span></h2>
       <div class="grow"></div>
       <div class="filter-chips" id="book-filter">
-        <button class="chip on" data-f="all">Tutti</button><button class="chip" data-f="unread">Da leggere</button><button class="chip" data-f="read">Letti</button>
+        <button class="chip on" data-f="all">${tr('Tutti')}</button><button class="chip" data-f="unread">${tr('Da leggere')}</button><button class="chip" data-f="read">${tr('Letti')}</button>
       </div>
-      <button class="icon-btn outlined" id="order-btn" title="Inverti ordine">${icon('sort')}</button>
+      <button class="icon-btn outlined" id="order-btn" title="${tr('Inverti ordine')}">${icon('sort')}</button>
       <div class="segmented">
-        <button data-view="grid" class="${prefs.seriesView !== 'list' ? 'on' : ''}" title="Griglia">${icon('grid')}</button>
-        <button data-view="list" class="${prefs.seriesView === 'list' ? 'on' : ''}" title="Elenco">${icon('rows')}</button>
+        <button data-view="grid" class="${prefs.seriesView !== 'list' ? 'on' : ''}" title="${tr('Griglia')}">${icon('grid')}</button>
+        <button data-view="list" class="${prefs.seriesView === 'list' ? 'on' : ''}" title="${tr('Elenco')}">${icon('rows')}</button>
       </div>
     </div>
     <div id="books"></div>
@@ -300,7 +301,7 @@ export async function seriesView(el, params, ctx) {
     moreBtn.hidden = false;
     moreBtn.addEventListener('click', () => {
       const clamped = sum.classList.toggle('clamp');
-      moreBtn.textContent = clamped ? 'Mostra di più' : 'Mostra di meno';
+      moreBtn.textContent = clamped ? tr('Mostra di più') : tr('Mostra di meno');
     });
   }
   el.querySelectorAll('[data-ext]').forEach((b) => b.addEventListener('click', () => call('openExternal', { url: b.dataset.ext })));
@@ -316,7 +317,7 @@ export async function seriesView(el, params, ctx) {
     let list = books.filter((b) => filter === 'all' || (filter === 'read' ? b.readProgress?.completed : !b.readProgress?.completed));
     if (desc) list = [...list].reverse();
     if (!list.length) {
-      box.innerHTML = emptyState({ iconName: 'book', title: filter === 'read' ? 'Nessun libro letto' : filter === 'unread' ? 'Hai letto tutto!' : 'Nessun libro' });
+      box.innerHTML = emptyState({ iconName: 'book', title: filter === 'read' ? tr('Nessun libro letto') : filter === 'unread' ? tr('Hai letto tutto!') : tr('Nessun libro') });
       return;
     }
     if (prefs.seriesView === 'list') {
@@ -343,7 +344,7 @@ export async function seriesView(el, params, ctx) {
 function navBtn(b, ic, label) {
   return b
     ? `<a class="icon-btn outlined" href="#/book/${b.id}" title="${label}: ${esc(bookTitle(b))}" style="width:48px;height:48px">${icon(ic)}</a>`
-    : `<span class="icon-btn outlined" style="width:48px;height:48px;opacity:.3" title="${label}: nessuno">${icon(ic)}</span>`;
+    : `<span class="icon-btn outlined" style="width:48px;height:48px;opacity:.3" title="${tr('{0}: nessuno', [label])}">${icon(ic)}</span>`;
 }
 
 function bookRow(b, { rl = '' } = {}) {
@@ -356,9 +357,9 @@ function bookRow(b, { rl = '' } = {}) {
     <div class="num">${esc(bookNumber(b))}</div>
     <img src="${img.book(b)}" alt="" loading="lazy">
     <div class="grow"><b>${esc(bookTitle(b))}</b><small>${plural(pages, 'pagina', 'pagine')}${b.metadata?.releaseDate ? ` · ${fmtDate(b.metadata.releaseDate)}` : ''} · ${FORMAT(b)} · ${esc(b.size || '')}</small></div>
-    <div class="mini-bar">${rp ? `<div class="bar" title="${rp.completed ? 'Letto' : `Pagina ${rp.page} di ${pages}`}"><i style="width:${pct}%"></i></div>` : '<small>Da leggere</small>'}</div>
-    <button class="icon-btn sm" data-action="read-book" data-id="${b.id}" ${rl ? `data-rl="${rl}"` : ''} title="Leggi">${icon('play')}</button>
-    <button class="icon-btn sm card-menu-btn" style="position:static;opacity:1;background:transparent" data-action="book-menu" data-id="${b.id}" title="Altre azioni">${icon('more')}</button>
+    <div class="mini-bar">${rp ? `<div class="bar" title="${rp.completed ? tr('Letto') : tr('Pagina {0} di {1}', [rp.page, pages])}"><i style="width:${pct}%"></i></div>` : `<small>${tr('Da leggere')}</small>`}</div>
+    <button class="icon-btn sm" data-action="read-book" data-id="${b.id}" ${rl ? `data-rl="${rl}"` : ''} title="${tr('Leggi')}">${icon('play')}</button>
+    <button class="icon-btn sm card-menu-btn" style="position:static;opacity:1;background:transparent" data-action="book-menu" data-id="${b.id}" title="${tr('Altre azioni')}">${icon('more')}</button>
   </a>`;
 }
 
@@ -385,14 +386,14 @@ export async function bookView(el, params, ctx) {
   const fileName = (b.url || '').split(/[\\/]/).pop();
 
   const facts = [
-    ['Formato', FORMAT(b)],
-    ['Pagine', pages || '—'],
-    ['Dimensione', b.size || fmtBytes(b.sizeBytes)],
-    m.releaseDate && ['Data di uscita', fmtDate(m.releaseDate)],
-    ['Aggiunto il', fmtDate(b.created)],
+    [tr('Formato'), FORMAT(b)],
+    [tr('Pagine'), pages || '—'],
+    [tr('Dimensione'), b.size || fmtBytes(b.sizeBytes)],
+    m.releaseDate && [tr('Data di uscita'), fmtDate(m.releaseDate)],
+    [tr('Aggiunto il'), fmtDate(b.created)],
     m.isbn && ['ISBN', m.isbn],
-    rp && ['Ultima lettura', timeAgo(rp.readDate || rp.lastModified)],
-    fileName && ['File', fileName],
+    rp && [tr('Ultima lettura'), timeAgo(rp.readDate || rp.lastModified)],
+    fileName && [tr('File'), fileName],
   ].filter(Boolean);
 
   el.innerHTML = `
@@ -405,20 +406,20 @@ export async function bookView(el, params, ctx) {
         <h1>${esc(bookTitle(b))}</h1>
         <div class="chips">
           ${bookNumber(b) && !b.oneshot ? `<span class="chip accent">#${esc(bookNumber(b))}</span>` : ''}
-          ${rp?.completed ? `<span class="chip ok">${icon('check')}Letto</span>` : inProgress ? `<span class="chip warn">In lettura</span>` : '<span class="chip">Da leggere</span>'}
-          ${!ready ? `<span class="chip warn">${icon('alert')}${b.media?.status === 'ERROR' ? 'Errore di analisi' : b.media?.status === 'UNSUPPORTED' ? 'Formato non supportato' : 'Non ancora analizzato'}</span>` : ''}
+          ${rp?.completed ? `<span class="chip ok">${icon('check')}${tr('Letto')}</span>` : inProgress ? `<span class="chip warn">${tr('In lettura')}</span>` : `<span class="chip">${tr('Da leggere')}</span>`}
+          ${!ready ? `<span class="chip warn">${icon('alert')}${b.media?.status === 'ERROR' ? tr('Errore di analisi') : b.media?.status === 'UNSUPPORTED' ? tr('Formato non supportato') : tr('Non ancora analizzato')}</span>` : ''}
         </div>
-        ${inProgress ? `<div class="progress-line"><div class="bar"><i style="width:${Math.round((rp.page / pages) * 100)}%"></i></div><span>Pagina ${rp.page} di ${pages}</span></div>` : ''}
+        ${inProgress ? `<div class="progress-line"><div class="bar"><i style="width:${Math.round((rp.page / pages) * 100)}%"></i></div><span>${tr('Pagina {0} di {1}', [rp.page, pages])}</span></div>` : ''}
         <div class="actions">
-          <button class="btn primary lg" data-action="read-book" data-id="${b.id}" ${ready ? '' : 'disabled'}>${icon('play')}${inProgress ? 'Continua' : rp?.completed ? 'Rileggi' : 'Leggi'}</button>
-          ${inProgress ? `<button class="btn lg" id="restart">${icon('refresh')}Dall'inizio</button>` : ''}
+          <button class="btn primary lg" data-action="read-book" data-id="${b.id}" ${ready ? '' : 'disabled'}>${icon('play')}${inProgress ? tr('Continua') : rp?.completed ? tr('Rileggi') : tr('Leggi')}</button>
+          ${inProgress ? `<button class="btn lg" id="restart">${icon('refresh')}${tr('Dall\'inizio')}</button>` : ''}
           ${rp?.completed
-            ? `<button class="btn lg" id="unread">${icon('eyeOff')}Segna come non letto</button>`
-            : `<button class="btn lg" id="read">${icon('check')}Segna come letto</button>`}
-          <button class="icon-btn outlined" id="dl" title="Scarica il file" style="width:48px;height:48px">${icon('download')}</button>
+            ? `<button class="btn lg" id="unread">${icon('eyeOff')}${tr('Segna come non letto')}</button>`
+            : `<button class="btn lg" id="read">${icon('check')}${tr('Segna come letto')}</button>`}
+          <button class="icon-btn outlined" id="dl" title="${tr('Scarica il file')}" style="width:48px;height:48px">${icon('download')}</button>
           <span style="width:8px"></span>
-          ${navBtn(prev, 'left', 'Libro precedente')}
-          ${navBtn(next, 'right', 'Libro successivo')}
+          ${navBtn(prev, 'left', tr('Libro precedente'))}
+          ${navBtn(next, 'right', tr('Libro successivo'))}
         </div>
         ${m.summary ? `<p class="summary" style="margin-bottom:22px">${esc(m.summary)}</p>` : ''}
         <div class="facts">${facts.map(([k, v]) => `<div class="fact"><small>${k}</small><b>${esc(v)}</b></div>`).join('')}</div>
@@ -438,19 +439,19 @@ export async function bookView(el, params, ctx) {
 // ====================================================================== COLLEZIONI / LISTE
 export async function collectionsView(el, params, ctx) {
   listPage(el, ctx, {
-    eyebrow: 'Raccolte', title: 'Collezioni', iconName: 'stack',
+    eyebrow: tr('Raccolte'), title: tr('Collezioni'), iconName: 'stack',
     fetchPage: (page) => api.collections({ page, size: PAGE_SIZE }),
     render: collectionCard,
-    empty: { iconName: 'stack', title: 'Nessuna collezione', text: 'Le collezioni raggruppano serie correlate. Puoi crearle dall\'interfaccia web di Komga.' },
+    empty: { iconName: 'stack', title: tr('Nessuna collezione'), text: tr('Le collezioni raggruppano serie correlate. Puoi crearle dall\'interfaccia web di Komga.') },
   });
 }
 
 export async function readlistsView(el, params, ctx) {
   listPage(el, ctx, {
-    eyebrow: 'Raccolte', title: 'Liste di lettura', iconName: 'list',
+    eyebrow: tr('Raccolte'), title: tr('Liste di lettura'), iconName: 'list',
     fetchPage: (page) => api.readlists({ page, size: PAGE_SIZE }),
     render: readlistCard,
-    empty: { iconName: 'list', title: 'Nessuna lista di lettura', text: 'Le liste di lettura definiscono un ordine di lettura tra libri di serie diverse.' },
+    empty: { iconName: 'list', title: tr('Nessuna lista di lettura'), text: tr('Le liste di lettura definiscono un ordine di lettura tra libri di serie diverse.') },
   });
 }
 
@@ -475,10 +476,10 @@ export async function collectionView(el, params, ctx) {
   const c = await api.collection(params.id);
   if (!ctx.alive()) return;
   listPage(el, ctx, {
-    eyebrow: 'Collezione', title: c.name,
+    eyebrow: tr('Collezione'), title: c.name,
     fetchPage: (page) => api.collectionSeries(c.id, { page, size: PAGE_SIZE, deleted: false }),
     render: seriesCard,
-    empty: { iconName: 'stack', title: 'Collezione vuota' },
+    empty: { iconName: 'stack', title: tr('Collezione vuota') },
   });
 }
 
@@ -492,22 +493,22 @@ export async function readlistView(el, params, ctx) {
   el.innerHTML = `
     <div class="page-head">
       <div class="grow">
-        <div class="eyebrow">Lista di lettura</div>
+        <div class="eyebrow">${tr('Lista di lettura')}</div>
         <h1>${esc(r.name)}<span class="count-pill">${books.length}</span></h1>
         ${r.summary ? `<p class="summary" style="margin-top:10px">${esc(r.summary)}</p>` : ''}
       </div>
-      ${target ? `<button class="btn primary lg" data-action="read-book" data-id="${target.id}" data-rl="${r.id}">${icon('play')}${done ? 'Continua la lista' : 'Inizia la lista'}</button>` : ''}
+      ${target ? `<button class="btn primary lg" data-action="read-book" data-id="${target.id}" data-rl="${r.id}">${icon('play')}${done ? tr('Continua la lista') : tr('Inizia la lista')}</button>` : ''}
     </div>
-    ${books.length ? `<div class="progress-line"><div class="bar"><i style="width:${Math.round((done / books.length) * 100)}%"></i></div><span>${done} di ${books.length} letti</span></div>` : ''}
+    ${books.length ? `<div class="progress-line"><div class="bar"><i style="width:${Math.round((done / books.length) * 100)}%"></i></div><span>${tr('{0} di {1} letti', [done, books.length])}</span></div>` : ''}
     <div class="grid">${books.map((b, i) => bookCard(b, i, { showSeries: true, rl: r.id })).join('')}</div>
-    ${books.length ? '' : emptyState({ iconName: 'list', title: 'Lista vuota' })}`;
+    ${books.length ? '' : emptyState({ iconName: 'list', title: tr('Lista vuota') })}`;
 }
 
 // ====================================================================== RICERCA
 export async function searchView(el, params, ctx) {
   const q = params.query.get('q') || '';
-  el.innerHTML = `<div class="page-head"><div class="grow"><div class="eyebrow">Ricerca</div><h1>“${esc(q)}”</h1></div></div>${loader()}`;
-  if (!q.trim()) { el.innerHTML = emptyState({ iconName: 'search', title: 'Cosa vuoi leggere?', text: 'Scrivi nella barra in alto per cercare serie, libri, collezioni e liste di lettura.' }); return; }
+  el.innerHTML = `<div class="page-head"><div class="grow"><div class="eyebrow">${tr('Ricerca')}</div><h1>“${esc(q)}”</h1></div></div>${loader()}`;
+  if (!q.trim()) { el.innerHTML = emptyState({ iconName: 'search', title: tr('Cosa vuoi leggere?'), text: tr('Scrivi nella barra in alto per cercare serie, libri, collezioni e liste di lettura.') }); return; }
   const [series, books, cols, rls] = await Promise.all([
     api.series({ search: q, allLibraries: true, size: 48, deleted: false }).catch(() => ({ content: [] })),
     api.books({ search: q, allLibraries: true, size: 48, deleted: false }).catch(() => ({ content: [] })),
@@ -518,12 +519,12 @@ export async function searchView(el, params, ctx) {
   const section = (title, items, render, total) => (items.length ? `
     <section style="margin-bottom:38px"><div class="section-head"><h2>${title}<span class="count-pill">${total ?? items.length}</span></h2></div>
     <div class="grid">${items.map(render).join('')}</div></section>` : '');
-  const body = section('Serie', series.content, seriesCard, series.totalElements)
-    + section('Libri', books.content, (b, i) => bookCard(b, i, { showSeries: true }), books.totalElements)
-    + section('Collezioni', cols.content, collectionCard, cols.totalElements)
-    + section('Liste di lettura', rls.content, readlistCard, rls.totalElements);
-  el.innerHTML = `<div class="page-head"><div class="grow"><div class="eyebrow">Risultati della ricerca</div><h1>“${esc(q)}”</h1></div></div>`
-    + (body || emptyState({ iconName: 'search', title: 'Nessun risultato', text: `Non ho trovato nulla per “${q}”. Prova con un altro termine.` }));
+  const body = section(tr('Serie'), series.content, seriesCard, series.totalElements)
+    + section(tr('Libri'), books.content, (b, i) => bookCard(b, i, { showSeries: true }), books.totalElements)
+    + section(tr('Collezioni'), cols.content, collectionCard, cols.totalElements)
+    + section(tr('Liste di lettura'), rls.content, readlistCard, rls.totalElements);
+  el.innerHTML = `<div class="page-head"><div class="grow"><div class="eyebrow">${tr('Risultati della ricerca')}</div><h1>“${esc(q)}”</h1></div></div>`
+    + (body || emptyState({ iconName: 'search', title: tr('Nessun risultato'), text: tr('Non ho trovato nulla per “{0}”. Prova con un altro termine.', [q]) }));
   // Memorizza le ricerche recenti
   prefs.recentSearches = [q, ...prefs.recentSearches.filter((x) => x.toLowerCase() !== q.toLowerCase())].slice(0, 8);
   savePrefs();
@@ -540,76 +541,77 @@ export async function settingsView(el, params, ctx) {
   const user = state.user || {};
 
   el.innerHTML = `
-  <div class="page-head"><div class="grow"><div class="eyebrow">Preferenze</div><h1>Impostazioni</h1></div></div>
+  <div class="page-head"><div class="grow"><div class="eyebrow">${tr('Preferenze')}</div><h1>${tr('Impostazioni')}</h1></div></div>
   <div class="settings">
     ${updateSettingsCard(tog)}
 
     <div class="set-card">
-      <h3>${icon('palette')}Aspetto</h3>
-      ${row('Colore principale', 'Il colore d\'accento di tutta l\'interfaccia', `<div class="swatches">${Object.entries(ACCENTS).map(([k, [a, b, n]]) => `<button class="swatch${prefs.accent === k ? ' on' : ''}" data-accent="${k}" title="${n}" style="background:linear-gradient(135deg,${a},${b})"></button>`).join('')}</div>`)}
-      ${row('Dimensione copertine', 'Quanto sono grandi le card nelle griglie', seg('cardSize', prefs.cardSize, [['s', 'Piccole'], ['m', 'Medie'], ['l', 'Grandi']]))}
-      ${row('Animazioni', 'Transizioni ed effetti di movimento', tog('animations', prefs.animations))}
+      <h3>${icon('palette')}${tr('Aspetto')}</h3>
+      ${row(tr('Lingua'), tr('Lingua dell\'interfaccia. «Automatica» segue la lingua del sistema.'), `<select class="select" id="lang-sel">${languageOptions()}</select>`)}
+      ${row(tr('Colore principale'), tr('Il colore d\'accento di tutta l\'interfaccia'), `<div class="swatches">${Object.entries(ACCENTS).map(([k, [a, b, n]]) => `<button class="swatch${prefs.accent === k ? ' on' : ''}" data-accent="${k}" title="${tr(n)}" style="background:linear-gradient(135deg,${a},${b})"></button>`).join('')}</div>`)}
+      ${row(tr('Dimensione copertine'), tr('Quanto sono grandi le card nelle griglie'), seg('cardSize', prefs.cardSize, [['s', tr('Piccole')], ['m', tr('Medie')], ['l', tr('Grandi')]]))}
+      ${row(tr('Animazioni'), tr('Transizioni ed effetti di movimento'), tog('animations', prefs.animations))}
     </div>
 
     <div class="set-card">
-      <h3>${icon('book')}Lettore — impostazioni predefinite</h3>
-      ${row('Lettura anonima', 'Non salva su Komga l\'avanzamento e non segna i libri come letti, per tutti i libri finché resta attiva. Per un solo libro: menu ⋯ del libro → «Leggi in modo anonimo».', `<label class="toggle"><input type="checkbox" id="anon-tog" ${prefs.anonymous ? 'checked' : ''}><span></span></label>`)}
-      ${row('Modalità di lettura', 'Le modifiche fatte durante la lettura valgono solo per quella serie', seg('reader.mode', r.mode, [['single', 'Singola', 'file'], ['double', 'Doppia', 'columns'], ['webtoon', 'Webtoon', 'scroll']]))}
-      ${row('Direzione di lettura', 'Destra → sinistra per i manga', seg('reader.dir', r.dir, [['ltr', 'Sinistra → destra'], ['rtl', 'Destra → sinistra']]))}
-      ${row('Rispetta la direzione della serie', 'Usa la direzione indicata nei metadati di Komga (manga, webtoon…)', tog('reader.respectSeriesDirection', r.respectSeriesDirection))}
-      ${row('Adattamento pagina', '', seg('reader.fit', r.fit, [['screen', 'Schermo'], ['width', 'Larghezza'], ['height', 'Altezza'], ['original', 'Originale']]))}
-      ${row('Sfondo', '', seg('reader.bg', r.bg, [['black', 'Nero'], ['gray', 'Grigio'], ['white', 'Bianco'], ['theme', 'Tema']]))}
-      ${row('Copertina da sola', 'In doppia pagina mostra la prima pagina da sola', tog('reader.coverAlone', r.coverAlone))}
-      ${row('Zone di clic', 'Clic sui lati della pagina per sfogliare', tog('reader.clickZones', r.clickZones))}
-      ${row('Animazione cambio pagina', '', tog('reader.pageAnim', r.pageAnim))}
-      ${row('Nascondi automaticamente i controlli', '', tog('reader.autoHideUi', r.autoHideUi))}
-      ${row('Larghezza webtoon', `<span id="wtw">${r.webtoonWidth}%</span> della finestra`, `<input type="range" class="range" min="30" max="100" step="5" value="${r.webtoonWidth}" data-range="reader.webtoonWidth">`)}
-      ${row('Spazio tra le pagine (webtoon)', '', tog('reader.webtoonGap', r.webtoonGap))}
-      ${row('Pagine da precaricare', '<span id="prl">' + r.preload + '</span> pagine in anticipo', `<input type="range" class="range" min="1" max="10" step="1" value="${r.preload}" data-range="reader.preload">`)}
-      ${row('Ripristina', 'Riporta il lettore alle impostazioni iniziali e dimentica quelle per serie', `<button class="btn sm" id="reset-reader">${icon('refresh')}Ripristina</button>`)}
+      <h3>${icon('book')}${tr('Lettore — impostazioni predefinite')}</h3>
+      ${row(tr('Lettura anonima'), tr('Non salva su Komga l\'avanzamento e non segna i libri come letti, per tutti i libri finché resta attiva. Per un solo libro: menu ⋯ del libro → «Leggi in modo anonimo».'), `<label class="toggle"><input type="checkbox" id="anon-tog" ${prefs.anonymous ? 'checked' : ''}><span></span></label>`)}
+      ${row(tr('Modalità di lettura'), tr('Le modifiche fatte durante la lettura valgono solo per quella serie'), seg('reader.mode', r.mode, [['single', tr('Singola'), 'file'], ['double', tr('Doppia'), 'columns'], ['webtoon', 'Webtoon', 'scroll']]))}
+      ${row(tr('Direzione di lettura'), tr('Destra → sinistra per i manga'), seg('reader.dir', r.dir, [['ltr', tr('Sinistra → destra')], ['rtl', tr('Destra → sinistra')]]))}
+      ${row(tr('Rispetta la direzione della serie'), tr('Usa la direzione indicata nei metadati di Komga (manga, webtoon…)'), tog('reader.respectSeriesDirection', r.respectSeriesDirection))}
+      ${row(tr('Adattamento pagina'), '', seg('reader.fit', r.fit, [['screen', tr('Schermo')], ['width', tr('Larghezza')], ['height', tr('Altezza')], ['original', tr('Originale')]]))}
+      ${row(tr('Sfondo'), '', seg('reader.bg', r.bg, [['black', tr('Nero')], ['gray', tr('Grigio')], ['white', tr('Bianco')], ['theme', tr('Tema')]]))}
+      ${row(tr('Copertina da sola'), tr('In doppia pagina mostra la prima pagina da sola'), tog('reader.coverAlone', r.coverAlone))}
+      ${row(tr('Zone di clic'), tr('Clic sui lati della pagina per sfogliare'), tog('reader.clickZones', r.clickZones))}
+      ${row(tr('Animazione cambio pagina'), '', tog('reader.pageAnim', r.pageAnim))}
+      ${row(tr('Nascondi automaticamente i controlli'), '', tog('reader.autoHideUi', r.autoHideUi))}
+      ${row(tr('Larghezza webtoon'), `<span id="wtw">${r.webtoonWidth}%</span> ${tr('della finestra')}`, `<input type="range" class="range" min="30" max="100" step="5" value="${r.webtoonWidth}" data-range="reader.webtoonWidth">`)}
+      ${row(tr('Spazio tra le pagine (webtoon)'), '', tog('reader.webtoonGap', r.webtoonGap))}
+      ${row(tr('Pagine da precaricare'), '<span id="prl">' + r.preload + `</span> ${tr('pagine in anticipo')}`, `<input type="range" class="range" min="1" max="10" step="1" value="${r.preload}" data-range="reader.preload">`)}
+      ${row(tr('Ripristina'), tr('Riporta il lettore alle impostazioni iniziali e dimentica quelle per serie'), `<button class="btn sm" id="reset-reader">${icon('refresh')}${tr('Ripristina')}</button>`)}
     </div>
 
     <div class="set-card">
-      <h3>${icon('server')}Server</h3>
-      ${row(esc(state.profileName || 'Server'), `${esc(state.serverUrl)} · ${esc(user.email || '')}${state.isAdmin ? ' · amministratore' : ''}`, `<div style="display:flex;gap:8px"><button class="btn sm" data-action="open-server">${icon('external')}Apri nel browser</button><button class="btn sm" id="switch-srv">${icon('server')}Cambia server</button><button class="btn sm danger" id="logout">${icon('logout')}Esci</button></div>`)}
-      ${profiles.length > 1 ? profiles.filter((p) => p.id !== state.host?.activeProfileId).map((p) => row(esc(p.name), esc(p.url), `<div style="display:flex;gap:8px"><button class="btn sm" data-use="${p.id}">Connetti</button><button class="icon-btn sm" data-del="${p.id}" title="Rimuovi">${icon('trash')}</button></div>`)).join('') : ''}
+      <h3>${icon('server')}${tr('Server')}</h3>
+      ${row(esc(state.profileName || tr('Server')), `${esc(state.serverUrl)} · ${esc(user.email || '')}${state.isAdmin ? ' · ' + tr('amministratore') : ''}`, `<div style="display:flex;gap:8px"><button class="btn sm" data-action="open-server">${icon('external')}${tr('Apri nel browser')}</button><button class="btn sm" id="switch-srv">${icon('server')}${tr('Cambia server')}</button><button class="btn sm danger" id="logout">${icon('logout')}${tr('Esci')}</button></div>`)}
+      ${profiles.length > 1 ? profiles.filter((p) => p.id !== state.host?.activeProfileId).map((p) => row(esc(p.name), esc(p.url), `<div style="display:flex;gap:8px"><button class="btn sm" data-use="${p.id}">${tr('Connetti')}</button><button class="icon-btn sm" data-del="${p.id}" title="${tr('Rimuovi')}">${icon('trash')}</button></div>`)).join('') : ''}
     </div>
 
     <div class="set-card">
-      <h3>${icon('library')}Librerie</h3>
-      ${row('Ordine e gruppo «Di più»', `${unpinnedLibraries().length ? `${plural(unpinnedLibraries().length, 'libreria sbloccata', 'librerie sbloccate')} in «Di più». ` : ''}${state.librarySettingsOnServer ? 'Salvato sul server: è lo stesso ordine dell\'interfaccia web di Komga.' : 'Salvato solo su questo dispositivo (il server non supporta le impostazioni dei client).'}`, `<button class="btn sm" id="reorder-libs">${icon('sort')}Riordina…</button>`)}
+      <h3>${icon('library')}${tr('Librerie')}</h3>
+      ${row(tr('Ordine e gruppo «Di più»'), `${unpinnedLibraries().length ? tr('{0} in «Di più».', [plural(unpinnedLibraries().length, 'libreria sbloccata', 'librerie sbloccate')]) : ''}${state.librarySettingsOnServer ? tr('Salvato sul server: è lo stesso ordine dell\'interfaccia web di Komga.') : tr('Salvato solo su questo dispositivo (il server non supporta le impostazioni dei client).')}`, `<button class="btn sm" id="reorder-libs">${icon('sort')}${tr('Riordina…')}</button>`)}
     </div>
 
     ${komfSettingsCard()}
 
     <div class="set-card">
-      <h3>${icon('database')}Cache</h3>
-      ${row('Copertine salvate sul disco', 'Rendono istantanee le griglie anche con connessioni lente', `<span class="chip" id="cache-size">…</span><button class="btn sm" id="clear-cache">${icon('trash')}Svuota</button>`)}
+      <h3>${icon('database')}${tr('Cache')}</h3>
+      ${row(tr('Copertine salvate sul disco'), tr('Rendono istantanee le griglie anche con connessioni lente'), `<span class="chip" id="cache-size">…</span><button class="btn sm" id="clear-cache">${icon('trash')}${tr('Svuota')}</button>`)}
     </div>
 
     <div class="set-card">
-      <h3>${icon('keyboard')}Scorciatoie da tastiera</h3>
+      <h3>${icon('keyboard')}${tr('Scorciatoie da tastiera')}</h3>
       <div class="shortcuts">
-        ${kb(['Ctrl', 'K'], 'Cerca')}
-        ${kb(['Alt', '←'], 'Indietro')}
-        ${kb(['→', '←'], 'Pagina successiva / precedente (segue la direzione di lettura)')}
-        ${kb(['Spazio'], 'Avanti (scorre la pagina se è più alta dello schermo)')}
-        ${kb(['Home', 'Fine'], 'Prima / ultima pagina')}
-        ${kb(['[', ']'], 'Libro precedente / successivo')}
-        ${kb(['F', 'F11'], 'Schermo intero')}
-        ${kb(['D'], 'Cambia modalità (singola, doppia, webtoon)')}
-        ${kb(['R'], 'Inverti direzione di lettura')}
-        ${kb(['W'], 'Cambia adattamento pagina')}
-        ${kb(['+', '−', '0'], 'Zoom (anche Ctrl + rotellina)')}
-        ${kb(['T'], 'Miniature delle pagine')}
-        ${kb(['M'], 'Mostra / nascondi i controlli')}
-        ${kb(['Esc'], 'Chiudi il lettore')}
+        ${kb(['Ctrl', 'K'], tr('Cerca'))}
+        ${kb(['Alt', '←'], tr('Indietro'))}
+        ${kb(['→', '←'], tr('Pagina successiva / precedente (segue la direzione di lettura)'))}
+        ${kb([tr('Spazio')], tr('Avanti (scorre la pagina se è più alta dello schermo)'))}
+        ${kb(['Home', tr('Fine')], tr('Prima / ultima pagina'))}
+        ${kb(['[', ']'], tr('Libro precedente / successivo'))}
+        ${kb(['F', 'F11'], tr('Schermo intero'))}
+        ${kb(['D'], tr('Cambia modalità (singola, doppia, webtoon)'))}
+        ${kb(['R'], tr('Inverti direzione di lettura'))}
+        ${kb(['W'], tr('Cambia adattamento pagina'))}
+        ${kb(['+', '−', '0'], tr('Zoom (anche Ctrl + rotellina)'))}
+        ${kb(['T'], tr('Miniature delle pagine'))}
+        ${kb(['M'], tr('Mostra / nascondi i controlli'))}
+        ${kb(['Esc'], tr('Chiudi il lettore'))}
       </div>
     </div>
 
     <div class="set-card">
-      <h3>${icon('info')}Informazioni</h3>
-      ${row('Komga Reader', `Versione ${esc(state.host?.version || '')} · lettore per server <a href="#" data-extlink="https://komga.org" style="color:var(--accent)">Komga</a> · <a href="#" data-extlink="${RELEASES_URL}" style="color:var(--accent)">pagina delle release</a>`, '')}
+      <h3>${icon('info')}${tr('Informazioni')}</h3>
+      ${row('Komga Reader', `${tr('Versione {0} · lettore per server', [esc(state.host?.version || '')])} <a href="#" data-extlink="https://komga.org" style="color:var(--accent)">Komga</a> · <a href="#" data-extlink="${RELEASES_URL}" style="color:var(--accent)">${tr('pagina delle release')}</a>`, '')}
     </div>
   </div>`;
 
@@ -644,23 +646,24 @@ export async function settingsView(el, params, ctx) {
     setPath('accent', b.dataset.accent);
     el.querySelectorAll('[data-accent]').forEach((x) => x.classList.toggle('on', x === b));
   }));
+  el.querySelector('#lang-sel').addEventListener('change', (e) => changeLanguage(e.target.value));
   el.querySelectorAll('[data-extlink]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); call('openExternal', { url: a.dataset.extlink }); }));
   el.querySelector('#reorder-libs').addEventListener('click', openReorderLibraries);
   el.querySelector('#reset-reader').addEventListener('click', async () => {
-    if (!await confirmDialog({ title: 'Ripristinare il lettore?', message: 'Le impostazioni del lettore torneranno quelle iniziali e verranno dimenticate le preferenze salvate per ogni serie.', confirmLabel: 'Ripristina' })) return;
+    if (!await confirmDialog({ title: tr('Ripristinare il lettore?'), message: tr('Le impostazioni del lettore torneranno quelle iniziali e verranno dimenticate le preferenze salvate per ogni serie.'), confirmLabel: tr('Ripristina') })) return;
     resetReaderDefaults();
     prefs.perSeries = {};
     savePrefs();
     ctx.rerender();
   });
   el.querySelector('#logout').addEventListener('click', async () => {
-    if (!await confirmDialog({ title: 'Uscire dal server?', message: 'Le credenziali salvate per questo server resteranno disponibili nella schermata di accesso.', confirmLabel: 'Esci' })) return;
+    if (!await confirmDialog({ title: tr('Uscire dal server?'), message: tr('Le credenziali salvate per questo server resteranno disponibili nella schermata di accesso.'), confirmLabel: tr('Esci') })) return;
     window.dispatchEvent(new CustomEvent('kr:logout'));
   });
   el.querySelector('#switch-srv').addEventListener('click', () => window.dispatchEvent(new CustomEvent('kr:logout')));
   el.querySelectorAll('[data-use]').forEach((b) => b.addEventListener('click', () => window.dispatchEvent(new CustomEvent('kr:use-profile', { detail: b.dataset.use }))));
   el.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', async () => {
-    if (!await confirmDialog({ title: 'Rimuovere il server?', message: 'Verranno eliminate le credenziali salvate per questo server.', confirmLabel: 'Rimuovi', danger: true })) return;
+    if (!await confirmDialog({ title: tr('Rimuovere il server?'), message: tr('Verranno eliminate le credenziali salvate per questo server.'), confirmLabel: tr('Rimuovi'), danger: true })) return;
     state.host = await call('deleteProfile', { id: b.dataset.del });
     ctx.rerender();
   }));
@@ -671,11 +674,15 @@ export async function settingsView(el, params, ctx) {
   el.querySelector('#clear-cache').addEventListener('click', async () => {
     const res = await call('clearCache');
     sizeEl.textContent = fmtBytes(0);
-    toast({ type: 'ok', title: 'Cache svuotata', sub: `Liberati ${fmtBytes(res?.bytes || 0)}` });
+    toast({ type: 'ok', title: tr('Cache svuotata'), sub: tr('Liberati {0}', [fmtBytes(res?.bytes || 0)]) });
   });
 }
 
 // ====================================================================== LOGIN
+// Elenco delle lingue per i menu a tendina: automatica + una voce per lingua (con il nome nella lingua stessa).
+const languageOptions = (short = false) => [['auto', tr(short ? 'Automatica' : 'Automatica (come il sistema)')], ...LANGUAGES]
+  .map(([v, l]) => `<option value="${v}"${(prefs.lang || 'auto') === v ? ' selected' : ''}>${l}</option>`).join('');
+
 export function renderLogin(root, { host, onConnected, prefill = null, error = '' }) {
   const profiles = host?.profiles || [];
   let mode = prefill?.authType || 'basic';
@@ -688,66 +695,67 @@ export function renderLogin(root, { host, onConnected, prefill = null, error = '
       <div class="login-card">
         <div class="login-side">
           <div class="brand"><img src="logo.png" alt=""><div class="brand-name">Komga<b>Reader</b></div></div>
-          <h1>I tuoi fumetti, ovunque nella tua rete.</h1>
-          <p>Collega il tuo server Komga e immergiti nella lettura di fumetti, manga e webtoon con un lettore veloce e curato.</p>
+          <h1>${tr('I tuoi fumetti, ovunque nella tua rete.')}</h1>
+          <p>${tr('Collega il tuo server Komga e immergiti nella lettura di fumetti, manga e webtoon con un lettore veloce e curato.')}</p>
           <div class="feature-list">
-            <div class="feature">${icon('book')}<div><b>Lettore completo</b>Pagina singola, doppia pagina, webtoon e manga da destra a sinistra.</div></div>
-            <div class="feature">${icon('refresh')}<div><b>Avanzamento sincronizzato</b>Riprendi dallo stesso punto su ogni dispositivo.</div></div>
-            <div class="feature">${icon('shield')}<div><b>Credenziali protette</b>${platform === 'android' ? 'Salvate cifrate con il Keystore di Android.' : platform === 'linux' ? 'Salvate nel portachiavi del sistema (o cifrate in un file solo tuo).' : 'Salvate cifrate con la protezione dati di Windows.'}</div></div>
+            <div class="feature">${icon('book')}<div><b>${tr('Lettore completo')}</b>${tr('Pagina singola, doppia pagina, webtoon e manga da destra a sinistra.')}</div></div>
+            <div class="feature">${icon('refresh')}<div><b>${tr('Avanzamento sincronizzato')}</b>${tr('Riprendi dallo stesso punto su ogni dispositivo.')}</div></div>
+            <div class="feature">${icon('shield')}<div><b>${tr('Credenziali protette')}</b>${platform === 'android' ? tr('Salvate cifrate con il Keystore di Android.') : platform === 'linux' ? tr('Salvate nel portachiavi del sistema (o cifrate in un file solo tuo).') : tr('Salvate cifrate con la protezione dati di Windows.')}</div></div>
           </div>
         </div>
         <div class="login-form">
           ${!showForm ? `
-            <h2>Bentornato</h2>
-            <div class="sub">Scegli il server a cui connetterti</div>
+            <h2>${tr('Bentornato')}</h2>
+            <div class="sub">${tr('Scegli il server a cui connetterti')}</div>
             ${error ? `<div class="form-error">${icon('alert')}<div>${esc(error)}</div></div>` : ''}
             <div class="profile-list">
               ${profiles.map((p) => `
                 <div class="profile" data-profile="${p.id}">
                   <div class="srv-ico">${icon('server')}</div>
                   <div class="grow"><b>${esc(p.name)}</b><small>${esc(p.username || 'API key')} · ${esc(p.url)}</small></div>
-                  <button class="icon-btn sm" data-del="${p.id}" title="Rimuovi">${icon('trash')}</button>
+                  <button class="icon-btn sm" data-del="${p.id}" title="${tr('Rimuovi')}">${icon('trash')}</button>
                   ${icon('right')}
                 </div>`).join('')}
             </div>
-            <button class="btn" id="add-srv" style="width:100%">${icon('server')}Aggiungi un altro server</button>
+            <button class="btn" id="add-srv" style="width:100%">${icon('server')}${tr('Aggiungi un altro server')}</button>
           ` : `
-            <h2>${prefill ? 'Accedi a ' + esc(prefill.name) : 'Connettiti a Komga'}</h2>
-            <div class="sub">${prefill ? 'Inserisci di nuovo le credenziali' : 'Inserisci l\'indirizzo del tuo server e le credenziali'}</div>
+            <h2>${prefill ? tr('Accedi a {0}', [esc(prefill.name)]) : tr('Connettiti a Komga')}</h2>
+            <div class="sub">${prefill ? tr('Inserisci di nuovo le credenziali') : tr('Inserisci l\'indirizzo del tuo server e le credenziali')}</div>
             <form id="login-form" autocomplete="off">
               <div class="field-row">
-                <div class="field"><label>Indirizzo del server</label><input class="input" name="url" placeholder="http://192.168.1.10:25600" value="${esc(prefill?.url || '')}" required></div>
-                <div class="field"><label>Nome (facoltativo)</label><input class="input" name="name" placeholder="Es. Casa" value="${esc(prefill?.name || '')}"></div>
+                <div class="field"><label>${tr('Indirizzo del server')}</label><input class="input" name="url" placeholder="http://192.168.1.10:25600" value="${esc(prefill?.url || '')}" required></div>
+                <div class="field"><label>${tr('Nome (facoltativo)')}</label><input class="input" name="name" placeholder="Es. Casa" value="${esc(prefill?.name || '')}"></div>
               </div>
               <div class="field">
-                <label>Metodo di accesso</label>
+                <label>${tr('Metodo di accesso')}</label>
                 <div class="segmented" id="auth-mode" style="width:fit-content">
-                  <button type="button" data-m="basic" class="${mode === 'basic' ? 'on' : ''}">${icon('mail')}Email e password</button>
+                  <button type="button" data-m="basic" class="${mode === 'basic' ? 'on' : ''}">${icon('mail')}${tr('Email e password')}</button>
                   <button type="button" data-m="apikey" class="${mode === 'apikey' ? 'on' : ''}">${icon('key')}API key</button>
                 </div>
               </div>
               <div id="basic-fields" ${mode === 'basic' ? '' : 'hidden'}>
-                <div class="field"><label>Email</label><input class="input" name="username" type="email" placeholder="tu@esempio.it" value="${esc(prefill?.username || '')}"></div>
-                <div class="field"><label>Password</label><input class="input" name="password" type="password" placeholder="••••••••"></div>
+                <div class="field"><label>${tr('Email')}</label><input class="input" name="username" type="email" placeholder="${tr('tu@esempio.it')}" value="${esc(prefill?.username || '')}"></div>
+                <div class="field"><label>${tr('Password')}</label><input class="input" name="password" type="password" placeholder="••••••••"></div>
               </div>
               <div id="apikey-fields" ${mode === 'apikey' ? '' : 'hidden'}>
-                <div class="field"><label>API key</label><input class="input" name="apiKey" type="password" placeholder="Generala in Komga: Account → API keys"></div>
+                <div class="field"><label>API key</label><input class="input" name="apiKey" type="password" placeholder="${tr('Generala in Komga: Account → API keys')}"></div>
               </div>
-              <label class="check"><input type="checkbox" name="remember" checked><span class="box">${icon('check')}</span>Ricorda le credenziali su questo ${platform === 'android' ? 'dispositivo' : 'PC'}</label>
-              <label class="check"><input type="checkbox" name="insecure" ${prefill?.insecure ? 'checked' : ''}><span class="box">${icon('check')}</span>Accetta certificati HTTPS non attendibili (autofirmati)</label>
+              <label class="check"><input type="checkbox" name="remember" checked><span class="box">${icon('check')}</span>${tr('Ricorda le credenziali su questo {0}', [platform === 'android' ? tr('dispositivo') : 'PC'])}</label>
+              <label class="check"><input type="checkbox" name="insecure" ${prefill?.insecure ? 'checked' : ''}><span class="box">${icon('check')}</span>${tr('Accetta certificati HTTPS non attendibili (autofirmati)')}</label>
               <div id="err">${error ? `<div class="form-error">${icon('alert')}<div>${esc(error)}</div></div>` : ''}</div>
               <div style="display:flex;gap:10px;margin-top:18px">
-                ${profiles.length ? '<button type="button" class="btn ghost" id="back-list">Indietro</button>' : ''}
-                <button class="btn primary lg" style="flex:1" id="connect">${icon('forward')}Connetti</button>
+                ${profiles.length ? `<button type="button" class="btn ghost" id="back-list">${tr('Indietro')}</button>` : ''}
+                <button class="btn primary lg" style="flex:1" id="connect">${icon('forward')}${tr('Connetti')}</button>
               </div>
             </form>
           `}
-          <div class="login-foot" id="login-upd"></div>
+          <div class="login-foot"><span id="login-upd"></span><select class="select sm" id="login-lang" title="${tr('Lingua')}">${languageOptions(true)}</select></div>
         </div>
       </div>
     </div>`;
 
     bindLoginUpdate(root.querySelector('#login-upd'));
+    root.querySelector('#login-lang').addEventListener('change', (e) => { changeLanguage(e.target.value); draw(); });
     root.querySelectorAll('[data-profile]').forEach((p) => p.addEventListener('click', async (e) => {
       if (e.target.closest('[data-del]')) return;
       const id = p.dataset.profile;
@@ -765,7 +773,7 @@ export function renderLogin(root, { host, onConnected, prefill = null, error = '
     }));
     root.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', async (e) => {
       e.stopPropagation();
-      if (!await confirmDialog({ title: 'Rimuovere il server?', message: 'Verranno eliminate le credenziali salvate.', confirmLabel: 'Rimuovi', danger: true })) return;
+      if (!await confirmDialog({ title: tr('Rimuovere il server?'), message: tr('Verranno eliminate le credenziali salvate.'), confirmLabel: tr('Rimuovi'), danger: true })) return;
       host = await call('deleteProfile', { id: b.dataset.del });
       renderLogin(root, { host, onConnected });
     }));
@@ -784,7 +792,7 @@ export function renderLogin(root, { host, onConnected, prefill = null, error = '
         e.preventDefault();
         const btn = root.querySelector('#connect');
         btn.disabled = true;
-        btn.innerHTML = '<div class="spinner"></div>Connessione…';
+        btn.innerHTML = `<div class="spinner"></div>${tr('Connessione…')}`;
         const fd = new FormData(form);
         try {
           const st = await call('connect', {
@@ -795,7 +803,7 @@ export function renderLogin(root, { host, onConnected, prefill = null, error = '
           onConnected(st);
         } catch (err) {
           btn.disabled = false;
-          btn.innerHTML = `${icon('forward')}Connetti`;
+          btn.innerHTML = `${icon('forward')}${tr('Connetti')}`;
           root.querySelector('#err').innerHTML = `<div class="form-error">${icon('alert')}<div>${esc(err.message)}</div></div>`;
         }
       });

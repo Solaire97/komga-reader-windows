@@ -1,42 +1,44 @@
 // Componenti e utilità condivise dell'interfaccia.
+import { tr, labels, language, locale } from './i18n.js';
 import { api, img, files } from './api.js';
 import { call, on } from './host.js';
 import { state, orderedLibraries, isLibraryPinned, setLibraryPinned, setLibraryOrder } from './state.js';
 
 // ---------------------------------------------------------------- Testo
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-export const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+export const plural = (n, one, many) => `${n} ${tr(n === 1 ? one : many)}`;
 
 export function fmtBytes(n) {
   if (!n && n !== 0) return '';
   const u = ['B', 'KB', 'MB', 'GB', 'TB'];
   let i = 0;
   while (n >= 1024 && i < u.length - 1) { n /= 1024; i++; }
-  return `${n.toFixed(i === 0 ? 0 : 1).replace('.', ',')} ${u[i]}`;
+  const num = n.toFixed(i === 0 ? 0 : 1);
+  return `${language() === 'en' ? num : num.replace('.', ',')} ${u[i]}`;
 }
 
 export function fmtDate(d, opts = { year: 'numeric', month: 'long', day: 'numeric' }) {
   if (!d) return '';
   const t = new Date(d);
-  return Number.isNaN(t.getTime()) ? '' : t.toLocaleDateString('it-IT', opts);
+  return Number.isNaN(t.getTime()) ? '' : t.toLocaleDateString(locale(), opts);
 }
 
 export function timeAgo(d) {
   if (!d) return '';
   const s = (Date.now() - new Date(d).getTime()) / 1000;
-  if (s < 60) return 'adesso';
-  if (s < 3600) return `${Math.floor(s / 60)} min fa`;
-  if (s < 86400) return `${Math.floor(s / 3600)} h fa`;
-  if (s < 86400 * 7) { const g = Math.floor(s / 86400); return g === 1 ? 'ieri' : `${g} giorni fa`; }
+  if (s < 60) return tr('adesso');
+  if (s < 3600) return tr('{0} min fa', [Math.floor(s / 60)]);
+  if (s < 86400) return tr('{0} h fa', [Math.floor(s / 3600)]);
+  if (s < 86400 * 7) { const g = Math.floor(s / 86400); return g === 1 ? tr('ieri') : tr('{0} giorni fa', [g]); }
   return fmtDate(d, { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
-export const STATUS = { ENDED: 'Conclusa', ONGOING: 'In corso', ABANDONED: 'Abbandonata', HIATUS: 'In pausa' };
-export const DIRECTION = { LEFT_TO_RIGHT: 'Sinistra → destra', RIGHT_TO_LEFT: 'Destra → sinistra (manga)', VERTICAL: 'Verticale', WEBTOON: 'Webtoon' };
-export const ROLES = {
+export const STATUS = labels({ ENDED: 'Conclusa', ONGOING: 'In corso@@serie', ABANDONED: 'Abbandonata', HIATUS: 'In pausa' });
+export const DIRECTION = labels({ LEFT_TO_RIGHT: 'Sinistra → destra', RIGHT_TO_LEFT: 'Destra → sinistra (manga)', VERTICAL: 'Verticale', WEBTOON: 'Webtoon' });
+export const ROLES = labels({
   writer: 'Testi', penciller: 'Disegni', inker: 'Chine', colorist: 'Colori', letterer: 'Lettering',
   cover: 'Copertina', editor: 'Editor', translator: 'Traduzione', author: 'Autore', artist: 'Artista',
-};
+});
 export const FORMAT = (b) => {
   const m = b?.media || {};
   if (m.mediaProfile === 'PDF' || m.mediaType === 'application/pdf') return 'PDF';
@@ -54,7 +56,7 @@ export const bookNumber = (b) => b?.metadata?.number || '';
 export function authorsByRole(authors = []) {
   const map = new Map();
   for (const a of authors) {
-    const role = ROLES[a.role?.toLowerCase()] || (a.role ? a.role[0].toUpperCase() + a.role.slice(1) : 'Autore');
+    const role = ROLES[a.role?.toLowerCase()] || (a.role ? a.role[0].toUpperCase() + a.role.slice(1) : tr('Autore'));
     if (!map.has(role)) map.set(role, []);
     if (!map.get(role).includes(a.name)) map.get(role).push(a.name);
   }
@@ -150,7 +152,7 @@ export function seriesCard(s, i = 0) {
   const allRead = total > 0 && read >= total;
   const pct = total ? Math.round(((read + inProgress * 0.5) / total) * 100) : 0;
   const badge = allRead
-    ? `<span class="badge read" title="Letta">${icon('check')}</span>`
+    ? `<span class="badge read" title="${tr('Letta')}">${icon('check')}</span>`
     : unread > 0 ? `<span class="badge" title="${plural(unread, 'libro non letto', 'libri non letti')}">${unread}</span>` : '';
   const status = STATUS[s.metadata?.status];
   return `
@@ -159,11 +161,11 @@ export function seriesCard(s, i = 0) {
       ${coverImg(img.series(s))}
       ${badge}
       ${(read + inProgress) > 0 && !allRead ? `<div class="cover-progress"><i style="width:${pct}%"></i></div>` : ''}
-      <div class="cover-overlay"><button class="play-fab" data-action="read-series" data-id="${s.id}" title="Leggi">${icon('play')}</button></div>
-      <button class="card-menu-btn" data-action="series-menu" data-id="${s.id}" title="Altre azioni">${icon('more')}</button>
+      <div class="cover-overlay"><button class="play-fab" data-action="read-series" data-id="${s.id}" title="${tr('Leggi')}">${icon('play')}</button></div>
+      <button class="card-menu-btn" data-action="series-menu" data-id="${s.id}" title="${tr('Altre azioni')}">${icon('more')}</button>
     </div>
     <div class="card-title">${esc(seriesTitle(s))}</div>
-    <div class="card-sub">${s.oneshot ? 'Volume unico' : plural(total, 'libro', 'libri')}${status ? ` · ${status}` : ''}</div>
+    <div class="card-sub">${s.oneshot ? tr('Volume unico') : plural(total, 'libro', 'libri')}${status ? ` · ${status}` : ''}</div>
   </a>`;
 }
 
@@ -178,16 +180,16 @@ export function bookCard(b, i = 0, { showSeries = false, rl = '' } = {}) {
   const title = bookTitle(b);
   const sub = showSeries
     ? esc(b.seriesTitle || '')
-    : (rp && !done ? `Pagina ${rp.page} di ${pages}` : plural(pages, 'pagina', 'pagine'));
+    : (rp && !done ? tr('Pagina {0} di {1}', [rp.page, pages]) : plural(pages, 'pagina', 'pagine'));
   return `
   <a class="card book-card${done ? ' is-read' : ''}" href="#/book/${b.id}" style="--i:${i}" title="${esc(title)}">
     <div class="cover">
       ${coverImg(img.book(b))}
-      ${done ? `<span class="badge read" title="Letto">${icon('check')}</span>` : (!rp ? '<span class="badge" title="Non letto" style="min-width:10px;width:10px;height:10px;padding:0;border-radius:50%"></span>' : '')}
+      ${done ? `<span class="badge read" title="${tr('Letto')}">${icon('check')}</span>` : (!rp ? `<span class="badge" title="${tr('Non letto')}" style="min-width:10px;width:10px;height:10px;padding:0;border-radius:50%"></span>` : '')}
       ${num && !b.oneshot ? `<span class="badge left">#${esc(num)}</span>` : ''}
       ${pct ? `<div class="cover-progress"><i style="width:${pct}%"></i></div>` : ''}
-      <div class="cover-overlay"><button class="play-fab" data-action="read-book" data-id="${b.id}"${rlAttr} title="${rp && !done ? 'Continua' : 'Leggi'}">${icon('play')}</button></div>
-      <button class="card-menu-btn" data-action="book-menu" data-id="${b.id}"${rlAttr} title="Altre azioni">${icon('more')}</button>
+      <div class="cover-overlay"><button class="play-fab" data-action="read-book" data-id="${b.id}"${rlAttr} title="${rp && !done ? tr('Continua') : tr('Leggi')}">${icon('play')}</button></div>
+      <button class="card-menu-btn" data-action="book-menu" data-id="${b.id}"${rlAttr} title="${tr('Altre azioni')}">${icon('more')}</button>
     </div>
     <div class="card-title">${esc(showSeries && num && !b.oneshot ? `${title}` : title)}</div>
     <div class="card-sub">${sub}</div>
@@ -199,7 +201,7 @@ export function collectionCard(c, i = 0) {
   <a class="card" href="#/collections/${c.id}" style="--i:${i}" title="${esc(c.name)}">
     <div class="cover">${coverImg(img.collection(c))}<span class="badge left">${c.seriesIds?.length ?? 0}</span></div>
     <div class="card-title">${esc(c.name)}</div>
-    <div class="card-sub">${plural(c.seriesIds?.length ?? 0, 'serie', 'serie')}${c.ordered ? ' · ordinata' : ''}</div>
+    <div class="card-sub">${plural(c.seriesIds?.length ?? 0, 'serie@@1', 'serie')}${c.ordered ? ' · ' + tr('ordinata') : ''}</div>
   </a>`;
 }
 
@@ -218,10 +220,10 @@ export function shelf({ title, iconName, moreHref, body, id = '' }) {
     <div class="shelf-head">
       <h2>${iconName ? icon(iconName) : ''}${esc(title)}</h2>
       <div class="grow"></div>
-      ${moreHref ? `<a class="more" href="${moreHref}">Vedi tutto</a>` : ''}
+      ${moreHref ? `<a class="more" href="${moreHref}">${tr('Vedi tutto')}</a>` : ''}
       <div class="shelf-nav">
-        <button class="icon-btn sm outlined" data-shelf="-1" title="Indietro">${icon('left')}</button>
-        <button class="icon-btn sm outlined" data-shelf="1" title="Avanti">${icon('right')}</button>
+        <button class="icon-btn sm outlined" data-shelf="-1" title="${tr('Indietro')}">${icon('left')}</button>
+        <button class="icon-btn sm outlined" data-shelf="1" title="${tr('Avanti')}">${icon('right')}</button>
       </div>
     </div>
     <div class="shelf-track">${body}</div>
@@ -238,9 +240,9 @@ export function emptyState({ iconName = 'info', title, text = '', action = '' })
 
 export const loader = () => '<div class="loader"><div class="spinner"></div></div>';
 
-export function errorState(err, retryLabel = 'Riprova') {
+export function errorState(err, retryLabel = tr('Riprova')) {
   return emptyState({
-    iconName: 'alert', title: 'Qualcosa è andato storto', text: err?.message || String(err),
+    iconName: 'alert', title: tr('Qualcosa è andato storto'), text: err?.message || String(err),
     action: `<button class="btn" data-action="refresh">${icon('refresh')}${retryLabel}</button>`,
   });
 }
@@ -281,7 +283,7 @@ export function toast({ type = 'info', title, sub = '', iconName, action, timeou
   };
 }
 
-export const toastError = (err) => toast({ type: 'error', title: 'Errore', sub: err?.message || String(err), timeout: 6000 });
+export const toastError = (err) => toast({ type: 'error', title: tr('Errore'), sub: err?.message || String(err), timeout: 6000 });
 
 // ---------------------------------------------------------------- Menu contestuale
 let openMenuEl = null;
@@ -325,11 +327,11 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenu(
 window.addEventListener('resize', closeMenu);
 
 // ---------------------------------------------------------------- Dialoghi
-export function confirmDialog({ title, message, confirmLabel = 'Conferma', danger = false }) {
+export function confirmDialog({ title, message, confirmLabel = tr('Conferma'), danger = false }) {
   return new Promise((resolve) => {
     const back = document.createElement('div');
     back.className = 'modal-backdrop';
-    back.innerHTML = `<div class="modal"><h3>${esc(title)}</h3><p>${esc(message)}</p><div class="modal-actions"><button class="btn ghost" data-r="0">Annulla</button><button class="btn ${danger ? 'danger' : 'primary'}" data-r="1">${esc(confirmLabel)}</button></div></div>`;
+    back.innerHTML = `<div class="modal"><h3>${esc(title)}</h3><p>${esc(message)}</p><div class="modal-actions"><button class="btn ghost" data-r="0">${tr('Annulla')}</button><button class="btn ${danger ? 'danger' : 'primary'}" data-r="1">${esc(confirmLabel)}</button></div></div>`;
     const done = (v) => { back.remove(); document.removeEventListener('keydown', onKey, true); resolve(v); };
     const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); done(false); } if (e.key === 'Enter') { e.stopPropagation(); done(true); } };
     back.addEventListener('click', (e) => {
@@ -358,20 +360,19 @@ export function openReorderLibraries() {
   const render = () => {
     const libs = orderedLibraries();
     back.innerHTML = `<div class="modal reorder">
-      <h3>Riordina le librerie</h3>
-      <p>Le librerie sbloccate finiscono nel gruppo «Di più» del menu e non compaiono nella home né nelle viste di tutte le librerie.
-      ${state.librarySettingsOnServer ? 'Le modifiche valgono anche nell\'interfaccia web di Komga.' : 'Questo server Komga non salva le impostazioni dei client (serve la versione 1.20 o successiva): le modifiche valgono solo su questo dispositivo.'}</p>
+      <h3>${tr('Riordina le librerie')}</h3>
+      <p>${tr('Le librerie sbloccate finiscono nel gruppo «Di più» del menu e non compaiono nella home né nelle viste di tutte le librerie. {0}', [state.librarySettingsOnServer ? tr('Le modifiche valgono anche nell\'interfaccia web di Komga.') : tr('Questo server Komga non salva le impostazioni dei client (serve la versione 1.20 o successiva): le modifiche valgono solo su questo dispositivo.')])}</p>
       <div class="reorder-list">${libs.map((l, i) => {
         const pinned = isLibraryPinned(l.id);
         return `<div class="reorder-row${pinned ? '' : ' unpinned'}">
           <span class="lib-dot" style="background:${libColor(l.id)}"></span>
-          <span class="name">${esc(l.name)}${pinned ? '' : '<small>in «Di più»</small>'}</span>
-          <button class="icon-btn sm" data-move="${i},-1" ${i === 0 ? 'disabled' : ''} title="Sposta su">${icon('up')}</button>
-          <button class="icon-btn sm" data-move="${i},1" ${i === libs.length - 1 ? 'disabled' : ''} title="Sposta giù">${icon('down')}</button>
-          <button class="icon-btn sm pin${pinned ? ' on' : ''}" data-pin="${l.id}" title="${pinned ? 'Bloccata: clic per sbloccarla (sposta in «Di più»)' : 'Sbloccata: clic per bloccarla nel menu'}">${icon(pinned ? 'pin' : 'pinOff')}</button>
+          <span class="name">${esc(l.name)}${pinned ? '' : `<small>${tr('in «Di più»')}</small>`}</span>
+          <button class="icon-btn sm" data-move="${i},-1" ${i === 0 ? 'disabled' : ''} title="${tr('Sposta su')}">${icon('up')}</button>
+          <button class="icon-btn sm" data-move="${i},1" ${i === libs.length - 1 ? 'disabled' : ''} title="${tr('Sposta giù')}">${icon('down')}</button>
+          <button class="icon-btn sm pin${pinned ? ' on' : ''}" data-pin="${l.id}" title="${pinned ? tr('Bloccata: clic per sbloccarla (sposta in «Di più»)') : tr('Sbloccata: clic per bloccarla nel menu')}">${icon(pinned ? 'pin' : 'pinOff')}</button>
         </div>`;
-      }).join('') || '<p>Nessuna libreria.</p>'}</div>
-      <div class="modal-actions"><button class="btn primary" data-close>Fatto</button></div>
+      }).join('') || `<p>${tr('Nessuna libreria.')}</p>`}</div>
+      <div class="modal-actions"><button class="btn primary" data-close>${tr('Fatto')}</button></div>
     </div>`;
   };
   const close = () => { back.remove(); document.removeEventListener('keydown', onKey, true); };
@@ -406,8 +407,8 @@ export async function startDownload(url, fileName) {
     const r = await call('download', { url, fileName });
     if (!r) return;
     const t = toast({
-      iconName: 'download', title: 'Download in corso', sub: r.name, progress: 0, sticky: true,
-      action: { label: 'Annulla', fn: () => call('cancelDownload', { id: r.id }) },
+      iconName: 'download', title: tr('Download in corso'), sub: r.name, progress: 0, sticky: true,
+      action: { label: tr('Annulla'), fn: () => call('cancelDownload', { id: r.id }) },
     });
     downloads.set(r.id, { t, name: r.name });
   } catch (err) {
@@ -418,19 +419,19 @@ export async function startDownload(url, fileName) {
 on('download-progress', (d) => {
   const dl = downloads.get(d.id);
   if (!dl) return;
-  dl.t.update({ progress: d.total ? d.received / d.total : null, sub: `${dl.name} · ${fmtBytes(d.received)}${d.total ? ` di ${fmtBytes(d.total)}` : ''}` });
+  dl.t.update({ progress: d.total ? d.received / d.total : null, sub: `${dl.name} · ${fmtBytes(d.received)}${d.total ? ` ${tr('di')} ${fmtBytes(d.total)}` : ''}` });
 });
 on('download-done', (d) => {
   const dl = downloads.get(d.id);
   downloads.delete(d.id);
   dl?.t.close();
-  toast({ type: 'ok', title: 'Download completato', sub: dl?.name || d.path, timeout: 8000, action: { label: 'Mostra', fn: () => call('showInFolder', { path: d.path }) } });
+  toast({ type: 'ok', title: tr('Download completato'), sub: dl?.name || d.path, timeout: 8000, action: { label: tr('Mostra'), fn: () => call('showInFolder', { path: d.path }) } });
 });
 on('download-error', (d) => {
   const dl = downloads.get(d.id);
   downloads.delete(d.id);
   dl?.t.close();
-  toast({ type: d.cancelled ? 'info' : 'error', title: d.cancelled ? 'Download annullato' : 'Download non riuscito', sub: d.message });
+  toast({ type: d.cancelled ? 'info' : 'error', title: d.cancelled ? tr('Download annullato') : tr('Download non riuscito'), sub: d.message });
 });
 
 export function downloadBook(b) {

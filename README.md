@@ -2,7 +2,7 @@
 
 An app for browsing and reading comics, manga, webtoons and EPUB books from a [Komga](https://komga.org) server, on Windows and Linux PCs (Debian, Ubuntu, Arch) and on Android phones and tablets. It can also work with [Komf](https://github.com/Snd-R/komf) to fetch series metadata automatically.
 
-The app's interface is in Italian; the labels quoted below are the ones you will see on screen, with their English meaning.
+The interface comes in **English, Italian and Spanish**. By default it follows the system language (English if yours is not one of the three); change it any time in «Impostazioni» (Settings) → «Aspetto» (Appearance) → «Lingua» (Language), or from the language menu on the sign-in screen. The labels quoted in this guide are the Italian ones, with their English meaning.
 
 ## Getting started
 
@@ -48,6 +48,7 @@ Credentials are stored encrypted: on Windows with your user account (DPAPI), on 
 - Reading progress is saved on the Komga server, so it stays in sync with the web interface and other apps
 - **Anonymous reading**: read without telling Komga. While it is on, the app saves no reading progress on the server and does not mark books as read (not even at the end of a book), so nothing changes in the web interface or on your other devices, and the book keeps showing where you stopped before. Turn it on for everything in «Impostazioni» → «Lettore» → «Lettura anonima», or from the user menu at the bottom of the sidebar («Attiva lettura anonima»); a «Lettura anonima» badge at the top of the screen reminds you while it is on, and a click on it turns it off. For a single book, use the book's ⋯ menu → «Leggi in modo anonimo», or the «Lettura anonima» switch in the reader's settings. The choice is remembered on that device only. It applies to comics and EPUB books; actions you choose yourself, such as «Segna come letto», still work as usual
 - Reader settings remembered per series; 6 interface colours to choose from; on-disk cover cache
+- **Languages**: English, Italian and Spanish, switchable on the fly; the Windows installer and the Linux package descriptions follow the system language too
 
 ### Metadata with Komf
 
