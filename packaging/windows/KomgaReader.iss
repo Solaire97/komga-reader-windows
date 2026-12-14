@@ -1,6 +1,6 @@
 ﻿; Installer di Komga Reader per Windows (Inno Setup 6.7 o successivo).
 ; Si compila con tools\build-setup.ps1, che passa la versione e l'exe da installare:
-;   ISCC /DAppVersion=1.6.0 /DSourceExe=C:\...\KomgaReader.exe /OC:\...\dist KomgaReader.iss
+;   ISCC /DAppVersion=1.6.1 /DSourceExe=C:\...\KomgaReader.exe /OC:\...\dist KomgaReader.iss
 ;
 ; Installa per l'utente corrente, senza permessi di amministratore, in %LOCALAPPDATA%\Programs\Komga Reader:
 ; così l'app può aggiornarsi da sola. Il file "package-kind" (contenuto "setup") dice all'app di aggiornarsi

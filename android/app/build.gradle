@@ -20,8 +20,8 @@ android {
         minSdk 26
         targetSdk 36
         // -PkrVersionCode / -PkrVersionName solo per costruire APK di prova degli aggiornamenti.
-        versionCode((project.findProperty('krVersionCode') ?: '8') as int)
-        versionName(project.findProperty('krVersionName') ?: '1.6.0')
+        versionCode((project.findProperty('krVersionCode') ?: '9') as int)
+        versionName(project.findProperty('krVersionName') ?: '1.6.1')
     }
 
     buildFeatures {
