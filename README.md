@@ -157,9 +157,10 @@ Requires JDK 17 or later and the Android SDK (platform 35, build-tools 35.0.0), 
 
 ```powershell
 cd android
-.\gradlew.bat assembleRelease
+.\gradlew.bat assembleDirectRelease   # the APK published on GitHub (updates itself)
+.\gradlew.bat bundlePlayRelease       # the bundle for Google Play (no self-update)
 ```
 
-The APK ends up in `android\app\build\outputs\apk\release`. The Android app uses the same interface from `src\KomgaReader\wwwroot` (copied into the assets at build time) inside a WebView; the Java code in `android\app\src\main\java` bridges it to the server, as the Windows app does.
+The APK ends up in `android\app\build\outputs\apk\direct\release` and the Play bundle (`.aab`) in `android\app\build\outputs\bundle\playRelease`. The two variants share the code and the signing key; the Play one has no self-updater, because Google Play does not allow apps to update themselves. See [packaging/android/play](packaging/android/play/README.md) for the Play Console steps, the store listing texts and the privacy policy ([PRIVACY.md](PRIVACY.md)). The Android app uses the same interface from `src\KomgaReader\wwwroot` (copied into the assets at build time) inside a WebView; the Java code in `android\app\src\main\java` bridges it to the server, as the Windows app does.
 
 To sign the release build, the file `<user folder>\Android\keystore\komga-reader.properties` (or the one named by the `KOMGA_KEYSTORE_PROPERTIES` variable) must contain `storeFile`, `storePassword`, `keyAlias` and `keyPassword`. If it is missing, the APK is signed with the debug key. Keep the key safe: updates only install over the previous version if they are signed with the same key.

@@ -46,11 +46,7 @@ final class Komf {
 
     static HttpURLConnection open(Target t, String method, String pathAndQuery) throws IOException {
         HttpURLConnection h = (HttpURLConnection) new URL(t.baseUrl + pathAndQuery).openConnection();
-        if (t.insecure && h instanceof HttpsURLConnection) {
-            HttpsURLConnection https = (HttpsURLConnection) h;
-            https.setSSLSocketFactory(Connection.trustAllFactory());
-            https.setHostnameVerifier((host, session) -> true);
-        }
+        if (t.insecure && h instanceof HttpsURLConnection) PinnedTls.apply((HttpsURLConnection) h, h.getURL());
         h.setRequestMethod(method);
         h.setConnectTimeout(10000);
         // Il flusso degli eventi di un'operazione resta aperto finché Komf non ha finito.

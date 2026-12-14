@@ -13,8 +13,6 @@ import java.net.SocketTimeoutException;
 import java.net.URL;
 import java.net.UnknownHostException;
 import java.nio.charset.StandardCharsets;
-import java.security.SecureRandom;
-import java.security.cert.X509Certificate;
 import java.util.Base64;
 import java.util.Collections;
 import java.util.List;
@@ -22,11 +20,7 @@ import java.util.Locale;
 import java.util.Map;
 
 import javax.net.ssl.HttpsURLConnection;
-import javax.net.ssl.SSLContext;
 import javax.net.ssl.SSLException;
-import javax.net.ssl.SSLSocketFactory;
-import javax.net.ssl.TrustManager;
-import javax.net.ssl.X509TrustManager;
 
 /** Connessione autenticata a un server Komga (Basic o API key), con i propri cookie di sessione. */
 final class Connection {
@@ -77,11 +71,7 @@ final class Connection {
     HttpURLConnection open(String method, String pathAndQuery) throws IOException {
         URL url = new URL(baseUrl + pathAndQuery);
         HttpURLConnection h = (HttpURLConnection) url.openConnection();
-        if (insecure && h instanceof HttpsURLConnection) {
-            HttpsURLConnection https = (HttpsURLConnection) h;
-            https.setSSLSocketFactory(trustAllFactory());
-            https.setHostnameVerifier((host, session) -> true);
-        }
+        if (insecure && h instanceof HttpsURLConnection) PinnedTls.apply((HttpsURLConnection) h, url);
         h.setRequestMethod(method);
         h.setConnectTimeout(15000);
         h.setReadTimeout(120000);
@@ -148,6 +138,9 @@ final class Connection {
                 throw new UserException("La risposta del server non è quella di Komga. Controlla l'indirizzo.");
             }
         } catch (SSLException e) {
+            if (PinnedTls.isChanged(e)) {
+                throw new UserException("Il certificato del server è cambiato rispetto alla prima connessione. Se te lo aspettavi, elimina il server e aggiungilo di nuovo.");
+            }
             throw new UserException("Certificato HTTPS non valido. Se il server usa un certificato autofirmato, attiva \"Accetta certificati non attendibili\".");
         } catch (SocketTimeoutException e) {
             throw new UserException("Il server non risponde (timeout).");
@@ -158,36 +151,5 @@ final class Connection {
         } finally {
             if (h != null) h.disconnect();
         }
-    }
-
-    // ------------------------------------------------------------------ Certificati non attendibili (scelta dell'utente)
-
-    private static SSLSocketFactory trustAll;
-
-    static synchronized SSLSocketFactory trustAllFactory() throws IOException {
-        if (trustAll == null) {
-            try {
-                TrustManager[] tm = {new X509TrustManager() {
-                    @Override
-                    public void checkClientTrusted(X509Certificate[] chain, String authType) {
-                    }
-
-                    @Override
-                    public void checkServerTrusted(X509Certificate[] chain, String authType) {
-                    }
-
-                    @Override
-                    public X509Certificate[] getAcceptedIssuers() {
-                        return new X509Certificate[0];
-                    }
-                }};
-                SSLContext ctx = SSLContext.getInstance("TLS");
-                ctx.init(null, tm, new SecureRandom());
-                trustAll = ctx.getSocketFactory();
-            } catch (Exception e) {
-                throw new IOException(e);
-            }
-        }
-        return trustAll;
     }
 }

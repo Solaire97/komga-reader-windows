@@ -9,6 +9,8 @@ import { esc, icon, toast, fmtBytes, fmtDate } from './ui.js';
 export const RELEASES_URL = 'https://github.com/Solaire97/komga-reader-windows/releases';
 // Su Linux solo se l'app è installata dal pacchetto .deb o Arch.
 export const updatesSupported = () => isNative && state.host?.updates !== false;
+/** Versione installata da uno store (Google Play): le versioni si trovano lì, non su GitHub. */
+export const storeManaged = () => isNative && platform === 'android' && state.host?.updates === false;
 
 const u = { info: null, checking: null, checkedAt: null, downloading: false, ready: false, progress: null, error: '', path: '' };
 let progressToast = null;
@@ -242,6 +244,14 @@ export function openUpdateDialog() {
 // ---------------------------------------------------------------- Impostazioni
 export function updateSettingsCard(tog) {
   const version = esc(state.host?.version || '');
+  if (storeManaged()) {
+    // Versione per Google Play: gli aggiornamenti li fa il Play Store.
+    return `
+    <div class="set-card">
+      <h3>${icon('upgrade')}${tr('Aggiornamenti')}</h3>
+      <div class="set-row"><div class="label"><b>${tr('Komga Reader {0}', [version])}</b><small>${tr('Gli aggiornamenti sono gestiti da Google Play.')}</small></div></div>
+    </div>`;
+  }
   if (!updatesSupported()) {
     return `
     <div class="set-card">

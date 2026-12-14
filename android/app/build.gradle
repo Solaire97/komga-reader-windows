@@ -13,15 +13,34 @@ if (keystorePropsFile.exists()) {
 
 android {
     namespace 'it.komgareader.app'
-    compileSdk 35
+    compileSdk 36
 
     defaultConfig {
         applicationId 'it.komgareader.app'
         minSdk 26
-        targetSdk 35
+        targetSdk 36
         // -PkrVersionCode / -PkrVersionName solo per costruire APK di prova degli aggiornamenti.
         versionCode((project.findProperty('krVersionCode') ?: '8') as int)
         versionName(project.findProperty('krVersionName') ?: '1.6.0')
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    // Due versioni dello stesso programma (stesso nome di pacchetto, stessa chiave di firma):
+    //  - direct: quella che si scarica da GitHub (APK), si aggiorna da sola;
+    //  - play: quella per Google Play (AAB), senza aggiornamento automatico, che Play non permette.
+    flavorDimensions 'dist'
+    productFlavors {
+        direct {
+            dimension 'dist'
+            buildConfigField 'boolean', 'SELF_UPDATE', 'true'
+        }
+        play {
+            dimension 'dist'
+            buildConfigField 'boolean', 'SELF_UPDATE', 'false'
+        }
     }
 
     signingConfigs {

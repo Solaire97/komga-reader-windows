@@ -650,4 +650,6 @@ export default {
   'Nessuno': 'Ninguno',
   'Scorrimento': 'Deslizar',
   'Libro': 'Libro',
+  'Gli aggiornamenti sono gestiti da Google Play.': 'Las actualizaciones las gestiona Google Play.',
+  'Il certificato del server è cambiato rispetto alla prima connessione. Se te lo aspettavi, elimina il server e aggiungilo di nuovo.': 'El certificado del servidor ha cambiado desde la primera conexión. Si lo esperabas, elimina el servidor y añádelo de nuevo.',
 };

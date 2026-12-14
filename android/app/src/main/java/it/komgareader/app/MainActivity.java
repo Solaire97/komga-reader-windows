@@ -13,6 +13,7 @@ import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
+import android.window.OnBackInvokedDispatcher;
 import android.webkit.ConsoleMessage;
 import android.webkit.JavascriptInterface;
 import android.webkit.RenderProcessGoneDetail;
@@ -64,6 +65,7 @@ public final class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        CertPins.init(this);
         store = new Store(this);
         proxy = new Proxy(this);
         downloads = new Downloads(this);
@@ -77,6 +79,10 @@ public final class MainActivity extends Activity {
         setupWindow();
         createWebView();
         web.loadUrl(ORIGIN + "/");
+        if (Build.VERSION.SDK_INT >= 33) {
+            // Con il gesto «indietro» predittivo (obbligatorio da Android 16) onBackPressed non viene più chiamato.
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::handleBack);
+        }
     }
 
     private void setupWindow() {
@@ -158,7 +164,15 @@ public final class MainActivity extends Activity {
     @Override
     @SuppressWarnings("deprecation")
     public void onBackPressed() {
+        handleBack();
+    }
+
+    private void handleBack() {
         // Il tasto Indietro chiude menu, finestre e lettore come nell'app; alla fine manda l'app in secondo piano.
+        if (web == null) {
+            moveTaskToBack(true);
+            return;
+        }
         web.evaluateJavascript("(window.__krBack && window.__krBack()) ? 'y' : 'n'", (v) -> {
             if (!"\"y\"".equals(v)) moveTaskToBack(true);
         });
@@ -259,6 +273,11 @@ public final class MainActivity extends Activity {
             }
             case "deleteProfile": {
                 String id = str(a, "id");
+                JSONObject gone = store.find(id);
+                if (gone != null) {
+                    CertPins.forget(str(gone, "url"));
+                    CertPins.forget(str(gone, "komfUrl"));
+                }
                 store.removeProfile(id);
                 if (id.equals(store.activeId())) disconnect();
                 store.save();
@@ -273,6 +292,7 @@ public final class MainActivity extends Activity {
                 JSONObject p = store.find(store.activeId());
                 if (p == null) throw new UserException("Non connesso a nessun server.");
                 String url = Komf.normalizeUrl(str(a, "url"));
+                CertPins.forget(url);
                 p.put("komfUrl", url == null ? JSONObject.NULL : url);
                 store.upsert(p);
                 store.save();
@@ -366,6 +386,8 @@ public final class MainActivity extends Activity {
         p.put("authType", authType);
         p.put("username", apiKey ? JSONObject.NULL : username);
         p.put("insecure", a.optBoolean("insecure"));
+        // Aggiungendo il server di nuovo ci si fida del certificato che presenta adesso.
+        if (a.optBoolean("insecure")) CertPins.forget(url);
 
         openConnection(p, secret);
 
@@ -435,6 +457,7 @@ public final class MainActivity extends Activity {
                 .put("user", c != null && c.user != null ? c.user : JSONObject.NULL)
                 .put("ui", store.ui())
                 .put("fullscreen", fullscreen)
+                .put("updates", BuildConfig.SELF_UPDATE)
                 .put("dev", false);
     }
 

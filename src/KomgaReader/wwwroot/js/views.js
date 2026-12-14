@@ -10,7 +10,7 @@ import {
 } from './ui.js';
 import { readBook, readSeries, markBook, markSeries, pickBookToRead, openBookMenu, openSeriesMenu, go, setAnonymous, changeLanguage } from './actions.js';
 import { komfSettingsCard, bindKomfSettings } from './komf.js';
-import { updateSettingsCard, bindUpdateSettings, bindLoginUpdate, RELEASES_URL } from './update.js';
+import { updateSettingsCard, bindUpdateSettings, bindLoginUpdate, storeManaged, RELEASES_URL } from './update.js';
 
 const PAGE_SIZE = 60;
 const main = () => document.getElementById('main');
@@ -573,7 +573,7 @@ export async function settingsView(el, params, ctx) {
 
     <div class="set-card">
       <h3>${icon('server')}${tr('Server')}</h3>
-      ${row(esc(state.profileName || tr('Server')), `${esc(state.serverUrl)} · ${esc(user.email || '')}${state.isAdmin ? ' · ' + tr('amministratore') : ''}`, `<div style="display:flex;gap:8px"><button class="btn sm" data-action="open-server">${icon('external')}${tr('Apri nel browser')}</button><button class="btn sm" id="switch-srv">${icon('server')}${tr('Cambia server')}</button><button class="btn sm danger" id="logout">${icon('logout')}${tr('Esci')}</button></div>`)}
+      ${row(esc(state.profileName || tr('Server')), `${esc(state.serverUrl)} · ${esc(user.email || '')}${state.isAdmin ? ' · ' + tr('amministratore') : ''}`, `<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" data-action="open-server">${icon('external')}${tr('Apri nel browser')}</button><button class="btn sm" id="switch-srv">${icon('server')}${tr('Cambia server')}</button><button class="btn sm danger" id="logout">${icon('logout')}${tr('Esci')}</button></div>`)}
       ${profiles.length > 1 ? profiles.filter((p) => p.id !== state.host?.activeProfileId).map((p) => row(esc(p.name), esc(p.url), `<div style="display:flex;gap:8px"><button class="btn sm" data-use="${p.id}">${tr('Connetti')}</button><button class="icon-btn sm" data-del="${p.id}" title="${tr('Rimuovi')}">${icon('trash')}</button></div>`)).join('') : ''}
     </div>
 
@@ -611,7 +611,7 @@ export async function settingsView(el, params, ctx) {
 
     <div class="set-card">
       <h3>${icon('info')}${tr('Informazioni')}</h3>
-      ${row('Komga Reader', `${tr('Versione {0} · lettore per server', [esc(state.host?.version || '')])} <a href="#" data-extlink="https://komga.org" style="color:var(--accent)">Komga</a> · <a href="#" data-extlink="${RELEASES_URL}" style="color:var(--accent)">${tr('pagina delle release')}</a>`, '')}
+      ${row('Komga Reader', `${tr('Versione {0} · lettore per server', [esc(state.host?.version || '')])} <a href="#" data-extlink="https://komga.org" style="color:var(--accent)">Komga</a>${storeManaged() ? '' : ` · <a href="#" data-extlink="${RELEASES_URL}" style="color:var(--accent)">${tr('pagina delle release')}</a>`}`, '')}
     </div>
   </div>`;
 
